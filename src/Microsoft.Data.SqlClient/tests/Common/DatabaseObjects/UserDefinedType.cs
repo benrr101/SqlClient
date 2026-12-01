@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
+
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
@@ -27,7 +29,9 @@ public sealed class UserDefinedType : DatabaseObject
 
     protected override void CreateObject(string definition)
     {
-        using SqlCommand createCommand = new($"CREATE TYPE {Name} AS {definition}", Connection);
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText = $"CREATE TYPE {Name} AS {definition}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -41,8 +45,11 @@ public sealed class UserDefinedType : DatabaseObject
         //   a string literal, because it embeds Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP TYPE is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = new($"IF (TYPE_ID(@typeName) IS NOT NULL) DROP TYPE {Name}", Connection);
-
+        using SqlCommand dropCommand = Connection.CreateCommand();
+        dropCommand.CommandType = CommandType.Text;
+        dropCommand.CommandText =
+            $"IF (TYPE_ID(@typeName) IS NOT NULL) " +
+            $"DROP TYPE {Name}";
         dropCommand.Parameters.AddWithValue("@typeName", Name);
 
         dropCommand.ExecuteNonQuery();
