@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
+
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
@@ -42,12 +44,14 @@ public sealed class StoredProcedure : DatabaseObject
     /// <param name="connection">The SQL connection used to interact with the database.</param>
     /// <param name="name">The procedure name, already quoted/escaped by the caller if it needs to be.</param>
     /// <param name="definition">The SQL definition of the stored procedure.</param>
-    public static StoredProcedure WithName(SqlConnection connection, string name, string definition)
-        => new(connection, name, definition, NameIsVerbatim.Yes);
+    public static StoredProcedure WithName(SqlConnection connection, string name, string definition) =>
+        new(connection, name, definition, NameIsVerbatim.Yes);
 
     protected override void CreateObject(string definition)
     {
-        using SqlCommand createCommand = new($"CREATE PROCEDURE {Name} {definition}", Connection);
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText = $"CREATE PROCEDURE {Name} {definition}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -58,8 +62,11 @@ public sealed class StoredProcedure : DatabaseObject
         //   into a string literal, because it embeds Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP PROCEDURE is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = new($"IF (OBJECT_ID(@name) IS NOT NULL) DROP PROCEDURE {Name}", Connection);
-
+        using SqlCommand dropCommand = Connection.CreateCommand();
+        dropCommand.CommandType = CommandType.Text;
+        dropCommand.CommandText =
+            $"IF (OBJECT_ID(@name) IS NOT NULL) " +
+            $"DROP PROCEDURE {Name}";
         dropCommand.Parameters.AddWithValue("@name", Name);
 
         dropCommand.ExecuteNonQuery();
