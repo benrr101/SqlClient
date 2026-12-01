@@ -10,7 +10,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// A transient scalar user-defined function, created at the start of its scope and dropped when
 /// disposed.
 /// </summary>
-public sealed class ScalarFunction : DatabaseObject
+public sealed class ScalarFunction : DatabaseObject<string>
 {
     /// <summary>
     /// Initializes a new instance of the ScalarFunction class using the specified SQL connection,
@@ -21,39 +21,19 @@ public sealed class ScalarFunction : DatabaseObject
     /// before creation.
     /// </remarks>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="prefix">The prefix for the function name.</param>
+    /// <param name="namePrefix">The prefix for the function name.</param>
     /// <param name="definition">The SQL definition of the function, following the function name.</param>
-    public ScalarFunction(SqlConnection connection, string prefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(prefix), definition)
+    public ScalarFunction(SqlConnection connection, string namePrefix, string definition)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
     {
     }
-
-    private ScalarFunction(SqlConnection connection, string name, string definition, NameIsVerbatim _)
-        : base(connection, name, definition)
-    {
-    }
-
-    /// <summary>
-    /// Creates a function using the caller-supplied name verbatim, instead of generating one.
-    /// </summary>
-    /// <remarks>
-    /// Prefer the prefix-based constructor: generated names embed a GUID and so cannot collide
-    /// between concurrent test runs against a shared database. This overload exists for the
-    /// minority of tests that must control the name exactly, for example because the same function
-    /// has to be created and addressed over several different connections.
-    /// </remarks>
-    /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="name">The function name, already quoted/escaped by the caller if it needs to be.</param>
-    /// <param name="definition">The SQL definition of the function, following the function name.</param>
-    public static ScalarFunction WithName(SqlConnection connection, string name, string definition) =>
-        new(connection, name, definition, NameIsVerbatim.Yes);
 
     /// <inheritdoc/>
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         using SqlCommand createCommand = Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE FUNCTION {Name} {definition}";
+        createCommand.CommandText = $"CREATE FUNCTION {EscapedName} {State}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -69,8 +49,8 @@ public sealed class ScalarFunction : DatabaseObject
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
-            $"DROP FUNCTION {Name}";
-        dropCommand.Parameters.AddWithValue("@name", Name);
+            $"DROP FUNCTION {EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

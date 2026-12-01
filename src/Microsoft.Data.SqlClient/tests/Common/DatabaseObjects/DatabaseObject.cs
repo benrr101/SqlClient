@@ -2,107 +2,64 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System;
-using System.Text;
-
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
-/// <summary>
-/// Base class for a transient database object (such as a table, type or
-/// stored procedure.)
-/// </summary>
-/// <typeparam name="TState">
-/// The type of the internal state accessible to derived types at the point of object creation
-/// via the <see cref="State"/> property.
-/// </typeparam>
-public abstract class DatabaseObject<TState> : IDisposable
+public abstract class DatabaseObject : IDisposable
 {
-    private bool _disposed;
+    private bool _isDisposed = false;
 
-    protected SqlConnection Connection { get; }
-
-    protected TState State { get; }
-
-    public string Name { get; }
-
-    public string UnescapedName => Name.Substring(1, Name.Length - 2).Replace("]]", "]");
-
-    protected DatabaseObject(SqlConnection connection, string name, string definition, TState state)
+    protected DatabaseObject(SqlConnection conn, string escapedName)
     {
-        Connection = connection;
-        State = state;
-        Name = name;
-
-        EnsureConnectionOpen();
+        // Store state
+        Connection = conn;
+        EscapedName = escapedName;
+        UnescapedName = EscapedName.Substring(1, EscapedName.Length - 2).Replace("]]", "]");
 
         // Remove any object left behind by an earlier run before creating this one. Best-effort:
         // if it cannot be removed, CREATE will report the collision far more clearly than a drop
         // failure would.
         TryDrop();
-
-        try
-        {
-            CreateObject(definition);
-        }
-        catch
-        {
-            // CREATE can fail *after* the server has created the object: a command timeout or a
-            // dropped connection reports failure for a statement that may already have committed.
-            // Every generated name embeds a GUID, so anything left behind is orphaned forever in
-            // the (shared) test database. Unwind through Dispose so that cleanup lives in exactly
-            // one place, then let the original failure surface.
-            Dispose();
-            throw;
-        }
+        TryCreate();
     }
 
-    /// <summary>
-    /// Adopts an object that already exists, so that it is dropped when this instance is disposed.
-    /// Nothing is created.
-    /// </summary>
+    public string EscapedName { get; }
+
+    public string UnescapedName { get; }
+
+    protected SqlConnection Connection { get; }
+
     /// <remarks>
-    /// Necessary for objects the server creates as a side effect of creating something else, which
-    /// therefore have no CREATE statement of their own but still have to be dropped. The temporal
-    /// history table behind <see cref="TemporalTable"/> is the motivating case.
+    /// Idempotent, and never throws. These objects are overwhelmingly consumed via <c>using</c>, so
+    /// a throwing <c>Dispose</c> would surface in place of an exception already in flight and
+    /// replace a real test failure with a cleanup error — the very "cleanup masks the real failure"
+    /// problem these types exist to remove. A drop that cannot be completed is reported by
+    /// <see cref="TryDropAfterReconnect"/> instead, which identifies the object and where it lives
+    /// so the leak stays actionable without destroying the diagnosis of the failure that caused it.
     /// </remarks>
-    protected DatabaseObject(SqlConnection connection, string name, TState state, ExistingObject _)
+    public void Dispose()
     {
-        Connection = connection;
-        State = state;
-        Name = name;
-
-        EnsureConnectionOpen();
-    }
-
-    private void EnsureConnectionOpen()
-    {
-        const int MaxWaits = 2;
-        int counter = MaxWaits;
-
-        if (Connection.State is System.Data.ConnectionState.Closed)
+        if (_isDisposed)
         {
-            Connection.Open();
+            return;
         }
-        while (counter-- > 0 && Connection.State is System.Data.ConnectionState.Connecting)
-        {
-            Thread.Sleep(80);
-        }
+
+        _isDisposed = true;
+
+        TryDrop();
+
+        // This explicitly does not drop the wrapped SqlConnection; this is sometimes
+        // used in a loop to create multiple UDTs.
+
+        GC.SuppressFinalize(this);
     }
-
-
-
-
-
-
 
     /// <summary>
     /// Creates the object with a given definition.
     /// </summary>
-    /// <param name="definition">Definition of the object to create.</param>
     /// <remarks>
     /// By the time this is called, <see cref="Connection"/> will be open.
     /// </remarks>
-    protected abstract void CreateObject(string definition);
+    protected abstract void CreateObject();
 
     /// <summary>
     /// Drops the object created by <see cref="CreateObject"/>.
@@ -119,29 +76,54 @@ public abstract class DatabaseObject<TState> : IDisposable
     /// </remarks>
     protected abstract void DropObject();
 
-    /// <remarks>
-    /// Idempotent, and never throws. These objects are overwhelmingly consumed via <c>using</c>, so
-    /// a throwing <c>Dispose</c> would surface in place of an exception already in flight and
-    /// replace a real test failure with a cleanup error — the very "cleanup masks the real failure"
-    /// problem these types exist to remove. A drop that cannot be completed is reported by
-    /// <see cref="TryDropAfterReconnect"/> instead, which identifies the object and where it lives
-    /// so the leak stays actionable without destroying the diagnosis of the failure that caused it.
-    /// </remarks>
-    public void Dispose()
+    /// <summary>
+    /// Describes where the object lives, for the leak report.
+    /// </summary>
+    private string DescribeLocation()
     {
-        if (_disposed)
+        try
         {
-            return;
+            return $"on data source '{Connection.DataSource}', database '{Connection.Database}'";
+        }
+        catch (Exception ex)
+        {
+            return $"on an unknown data source ({ex.GetType().Name} reading the connection)";
+        }
+    }
+
+    private void EnsureConnectionOpen()
+    {
+        const int maxWaits = 2;
+        int counter = maxWaits;
+
+        if (Connection.State is System.Data.ConnectionState.Closed)
+        {
+            Connection.Open();
         }
 
-        _disposed = true;
+        while (counter-- > 0 && Connection.State is System.Data.ConnectionState.Connecting)
+        {
+            Thread.Sleep(TimeSpan.FromMilliseconds(80));
+        }
+    }
 
-        TryDrop();
-
-        // This explicitly does not drop the wrapped SqlConnection; this is sometimes
-        // used in a loop to create multiple UDTs.
-
-        GC.SuppressFinalize(this);
+    private void TryCreate()
+    {
+        // Create the object
+        try
+        {
+            CreateObject();
+        }
+        catch
+        {
+            // CREATE can fail *after* the server has created the object: a command timeout or a
+            // dropped connection reports failure for a statement that may already have committed.
+            // Every generated name embeds a GUID, so anything left behind is orphaned forever in
+            // the (shared) test database. Unwind through Dispose so that cleanup lives in exactly
+            // one place, then let the original failure surface.
+            Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -210,41 +192,82 @@ public abstract class DatabaseObject<TState> : IDisposable
             // so this report is the only trace the leak will leave. It names the object *and*
             // where it lives, so a human or agent can drop it manually without having to work out
             // which server and database the run was pointed at.
-            Console.WriteLine($"Failed to drop {GetType().Name} '{Name}' {location}; it may be orphaned there. {ex}");
+            Console.WriteLine(
+                $"Failed to drop {GetType().Name} '{UnescapedName}' {location}; " +
+                $"it may be orphaned. {ex}");
 
             return false;
         }
     }
-
-    /// <summary>
-    /// Describes where the object lives, for the leak report.
-    /// </summary>
-    private string DescribeLocation()
-    {
-        try
-        {
-            return $"on data source '{Connection.DataSource}', database '{Connection.Database}'";
-        }
-        catch (Exception ex)
-        {
-            return $"on an unknown data source ({ex.GetType().Name} reading the connection)";
-        }
-    }
 }
 
-/// <summary>
-/// Base class for a transient database object (such as a table, type or
-/// stored procedure.)
-/// </summary>
-public abstract class DatabaseObject : DatabaseObject<object?>
-{
-    protected DatabaseObject(SqlConnection connection, string name, string definition)
-        : base(connection, name, definition, state: null)
-    {
-    }
+// /// <summary>
+// /// Base class for a transient database object (such as a table, type or
+// /// stored procedure.)
+// /// </summary>
+// /// <typeparam name="TState">
+// /// The type of the internal state accessible to derived types at the point of object creation
+// /// via the <see cref="State"/> property.
+// /// </typeparam>
+// public abstract class DatabaseObject<TState> : IDisposable
+// {
+//
+//     public string UnescapedName => Name.Substring(1, Name.Length - 2).Replace("]]", "]");
+//
+//     protected DatabaseObject(SqlConnection connection, string name, string definition, TState state)
+//     {
+//         Connection = connection;
+//         State = state;
+//         Name = name;
+//
+//     }
+//
+//     /// <summary>
+//     /// Adopts an object that already exists, so that it is dropped when this instance is disposed.
+//     /// Nothing is created.
+//     /// </summary>
+//     /// <remarks>
+//     /// Necessary for objects the server creates as a side effect of creating something else, which
+//     /// therefore have no CREATE statement of their own but still have to be dropped. The temporal
+//     /// history table behind <see cref="TemporalTable"/> is the motivating case.
+//     /// </remarks>
+//     protected DatabaseObject(SqlConnection connection, string name, TState state, ExistingObject _)
+//     {
+//         Connection = connection;
+//         State = state;
+//         Name = name;
+//
+//         EnsureConnectionOpen();
+//     }
+//
+//
+//
 
-    protected DatabaseObject(SqlConnection connection, string name, ExistingObject adopt)
-        : base(connection, name, state: null, adopt)
-    {
-    }
-}
+//
+
+//
+//
+//     protected abstract void CreateObject(string definition);
+//
+//
+//     protected abstract void DropObject();
+//
+//
+// }
+
+// /// <summary>
+// /// Base class for a transient database object (such as a table, type or
+// /// stored procedure.)
+// /// </summary>
+// public abstract class DatabaseObject : DatabaseObject<object?>
+// {
+//     protected DatabaseObject(SqlConnection connection, string name, string definition)
+//         : base(connection, name, definition, state: null)
+//     {
+//     }
+//
+//     protected DatabaseObject(SqlConnection connection, string name, ExistingObject adopt)
+//         : base(connection, name, state: null, adopt)
+//     {
+//     }
+// }
