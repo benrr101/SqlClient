@@ -19,36 +19,21 @@ public sealed class Schema : DatabaseObject
     /// Initializes a new instance of the Schema class using the specified SQL connection and name prefix.
     /// </summary>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="prefix">The prefix for the schema name.</param>
-    public Schema(SqlConnection connection, string prefix)
-        : base(connection, NameUtilities.GenerateLongName(prefix), definition: string.Empty)
+    /// <param name="namePrefix">The prefix for the schema name.</param>
+    public Schema(SqlConnection connection, string namePrefix)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix))
     {
     }
-
-    private Schema(SqlConnection connection, string name, NameIsVerbatim _)
-        : base(connection, name, definition: string.Empty)
-    {
-    }
-
-    /// <summary>
-    /// Creates a schema using the caller-supplied name verbatim, instead of generating one.
-    /// </summary>
-    /// <remarks>
-    /// Prefer the prefix-based constructor. This overload exists for tests in which the name
-    /// itself is under test, for example one containing special characters.
-    /// </remarks>
-    /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="name">The schema name, already quoted/escaped by the caller if it needs to be.</param>
-    public static Schema WithName(SqlConnection connection, string name) =>
-        new(connection, name, NameIsVerbatim.Yes);
 
     /// <inheritdoc/>
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         // NOTE: CREATE SCHEMA must be the first statement in its batch, so it cannot be guarded
         //   by an IF the way the other objects are. The base class drops before creating, which
         //   covers the (vanishingly unlikely) case of a name collision.
-        using SqlCommand createCommand = new($"CREATE SCHEMA {Name}", Connection);
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText = "CREATE SCHEMA {EscapedName}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -64,7 +49,7 @@ public sealed class Schema : DatabaseObject
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (SCHEMA_ID(@name) IS NOT NULL) " +
-            $"DROP SCHEMA {Name}";
+            $"DROP SCHEMA {EscapedName}";
         dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();

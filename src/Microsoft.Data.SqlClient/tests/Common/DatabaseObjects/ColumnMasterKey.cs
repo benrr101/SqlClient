@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Data;
+using Microsoft.Data.SqlClient.Tests.Common;
 
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
@@ -11,15 +12,8 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// </summary>
 public abstract class ColumnMasterKey : DatabaseObject<ColumnMasterKey.CreationParameters>
 {
-    private const string DefinitionTemplate =
-        "CREATE COLUMN MASTER KEY {0} WITH (" +
-        "  KEY_STORE_PROVIDER_NAME = '{1}', " +
-        "  KEY_PATH = '{2}'{3}" +
-        ")";
-
     protected ColumnMasterKey(SqlConnection connection, string namePrefix, CreationParameters creationParameters)
-        : base(connection, name: NameUtilities.GenerateLongName(namePrefix), definition: DefinitionTemplate,
-            state: creationParameters)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), state: creationParameters)
     {
     }
 
@@ -29,25 +23,31 @@ public abstract class ColumnMasterKey : DatabaseObject<ColumnMasterKey.CreationP
     public byte[] Decrypt(byte[] encryptedColumnEncryptionKey) =>
         State.Provider.DecryptColumnEncryptionKey(State.KeyPath, "RSA_OAEP", encryptedColumnEncryptionKey);
 
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
-        string enclaveStatement;
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText =
+            $"CREATE COLUMN MASTER KEY {EscapedName} WITH (" +
+            $"  KEY_STORE_PROVIDER_NAME = '{State.ProviderName}', " +
+            $"  KEY_PATH = '{State.KeyPath}'";
 
         if (State.AllowEnclaveComputations)
         {
-            byte[] signature = State.Provider.SignColumnMasterKeyMetadata(State.KeyPath, State.AllowEnclaveComputations);
+            byte[] signature = State.Provider.SignColumnMasterKeyMetadata(
+                State.KeyPath,
+                State.AllowEnclaveComputations);
+
+            #if NET
+            string signatureString = Convert.ToHexString(signature);
+            #else
             string signatureString = BitConverter.ToString(signature).Replace("-", "");
+            #endif
 
-            enclaveStatement = ", ENCLAVE_COMPUTATIONS (SIGNATURE = 0x" + signatureString + ")";
-        }
-        else
-        {
-            enclaveStatement = string.Empty;
+            createCommand.CommandText += $", ENCLAVE_COMPUTATIONS (SIGNATURE = 0x{signatureString})";
         }
 
-        definition = string.Format(definition, Name, State.ProviderName, State.KeyPath, enclaveStatement);
-
-        using SqlCommand createCommand = new(definition, Connection);
+        createCommand.CommandText += ")";
 
         createCommand.ExecuteNonQuery();
     }
@@ -62,7 +62,7 @@ public abstract class ColumnMasterKey : DatabaseObject<ColumnMasterKey.CreationP
             $"  FROM sys.column_master_keys" +
             $"  WHERE name = @Name" +
             $")" +
-            $"DROP COLUMN MASTER KEY {Name}";
+            $"DROP COLUMN MASTER KEY {EscapedName}";
         dropCommand.Parameters.AddWithValue("@Name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();

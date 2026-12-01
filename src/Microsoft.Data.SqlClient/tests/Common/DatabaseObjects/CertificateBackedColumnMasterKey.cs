@@ -29,9 +29,15 @@ public sealed class CertificateBackedColumnMasterKey : ColumnMasterKey
     /// <param name="namePrefix">The column master key name.</param>
     /// <param name="cspCertificate">The certificate to wrap. Must contain a private key.</param>
     /// <param name="allowEnclaveComputations"><c>true</c> to enable enclave computations.</param>
-    public CertificateBackedColumnMasterKey(SqlConnection connection, string namePrefix,
-        CspCertificateFixture cspCertificate, bool allowEnclaveComputations)
-        : base(connection, namePrefix, GenerateCreationParameters(cspCertificate.CspCertificatePath, allowEnclaveComputations))
+    public CertificateBackedColumnMasterKey(
+        SqlConnection connection,
+        string namePrefix,
+        CspCertificateFixture cspCertificate,
+        bool allowEnclaveComputations)
+        : base(
+            connection,
+            namePrefix,
+            GenerateCreationParameters(cspCertificate.CspCertificatePath, allowEnclaveComputations))
     {
     }
 
@@ -53,11 +59,16 @@ public sealed class CertificateBackedColumnMasterKey : ColumnMasterKey
     /// <param name="namePrefix">The column master key name.</param>
     /// <param name="cmkCertificate">The certificate to wrap. Must contain a private key.</param>
     /// <param name="allowEnclaveComputations"><c>true</c> to enable enclave computations.</param>
-    public CertificateBackedColumnMasterKey(SqlConnection connection, string namePrefix,
-        ColumnMasterKeyCertificateFixture cmkCertificate, bool allowEnclaveComputations)
-        : base(connection, namePrefix, GenerateCreationParameters(
-                cmkCertificate.ColumnMasterKeyCertificatePath
-                    ?? throw new InvalidOperationException("Certificate has not been created."),
+    public CertificateBackedColumnMasterKey(
+        SqlConnection connection,
+        string namePrefix,
+        ColumnMasterKeyCertificateFixture cmkCertificate,
+        bool allowEnclaveComputations)
+        : base(
+            connection,
+            namePrefix,
+            GenerateCreationParameters(
+                cmkCertificate.ColumnMasterKeyCertificatePath ?? throw new InvalidOperationException("Certificate has not been created."),
                 allowEnclaveComputations))
     {
     }

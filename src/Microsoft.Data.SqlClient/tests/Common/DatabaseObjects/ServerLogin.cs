@@ -4,17 +4,14 @@
 
 using System.Data;
 using System.Security.Cryptography;
-using Microsoft.Data.SqlClient.TestCommon;
 
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
 /// A transient server login, created at the start of its scope and dropped when disposed.
 /// </summary>
-public sealed class ServerLogin : DatabaseObject<string>
+public sealed class ServerLogin : DatabaseObject<ServerLogin.ConstructionState>
 {
-    public string Password => State;
-
     /// <summary>
     /// Initializes a new instance of the ServerLogin class using the specified SQL connection, login name prefix, and default database.
     /// The login will be created with a randomly generated password that meets SQL Server's password complexity requirements.
@@ -23,21 +20,24 @@ public sealed class ServerLogin : DatabaseObject<string>
     /// <param name="namePrefix">The prefix for the login name.</param>
     /// <param name="defaultDatabase">The default database for the login. If null, not set.</param>
     public ServerLogin(SqlConnection connection, string namePrefix, string? defaultDatabase = null)
-        : this(connection, NameUtilities.GenerateLongName(namePrefix), GeneratePassword(), defaultDatabase)
-    {
-    }
-
-    private ServerLogin(SqlConnection connection, string namePrefix, string password, string? defaultDatabase)
-        : base(connection, namePrefix, GenerateDefinition(password, defaultDatabase), state: password)
+        : base(
+            connection,
+            NameUtilities.GenerateLongName(namePrefix),
+            new ConstructionState(defaultDatabase, GeneratePassword()))
     {
     }
 
     /// <inheritdoc />
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         using SqlCommand createCommand = Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE LOGIN {Name} {definition}";
+        createCommand.CommandText = $"CREATE LOGIN {EscapedName} WITH PASSWORD='{State.Password}'";
+
+        if (!string.IsNullOrEmpty(State.DefaultDatabase))
+        {
+            createCommand.CommandText += ", DEFAULT_DATABASE=[{defaultDatabase}]";
+        }
 
         createCommand.ExecuteNonQuery();
     }
@@ -53,15 +53,11 @@ public sealed class ServerLogin : DatabaseObject<string>
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF SUSER_ID(@name) IS NOT NULL " +
-            $"DROP LOGIN {Name}";
+            $"DROP LOGIN {EscapedName}";
         dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }
-
-    private static string GenerateDefinition(string password, string? defaultDatabase) =>
-        $"WITH PASSWORD='{password}'" +
-            (string.IsNullOrEmpty(defaultDatabase) ? string.Empty : $", DEFAULT_DATABASE=[{defaultDatabase}]");
 
     /// <summary>
     /// Generates a password which meets the SQL Server password complexity requirements, which are:
@@ -112,23 +108,15 @@ public sealed class ServerLogin : DatabaseObject<string>
         }
     }
 
-    protected override void CreateObject(string definition)
+    public class ConstructionState
     {
-        using SqlCommand createCommand = new($"CREATE LOGIN {Name} {definition}", Connection);
+        public ConstructionState(string? defaultDatabase, string password)
+        {
+            DefaultDatabase = defaultDatabase;
+            Password = password;
+        }
 
-        createCommand.ExecuteNonQuery();
-    }
-
-    protected override void DropObject()
-    {
-        // NOTE: The name is passed to SUSER_ID() as a parameter rather than being interpolated into
-        //   a string literal, because it embeds Environment.UserName/MachineName (see
-        //   DatabaseObject.GenerateLongName) and an apostrophe in either would break the batch.
-        //   The identifier in DROP LOGIN is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = new($"IF SUSER_ID(@name) IS NOT NULL DROP LOGIN {Name}", Connection);
-
-        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
-
-        dropCommand.ExecuteNonQuery();
+        public string? DefaultDatabase { get; set; }
+        public string Password { get; set; }
     }
 }
