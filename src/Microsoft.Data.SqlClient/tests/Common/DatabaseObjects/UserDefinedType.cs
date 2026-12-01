@@ -9,7 +9,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// <summary>
 /// A transient user-defined type, created at the start of its scope and dropped when disposed.
 /// </summary>
-public sealed class UserDefinedType : DatabaseObject
+public sealed class UserDefinedType : DatabaseObject<string>
 {
     /// <summary>
     /// Initializes a new instance of the UserDefinedType class using the specified SQL connection,
@@ -20,18 +20,18 @@ public sealed class UserDefinedType : DatabaseObject
     /// before creation.
     /// </remarks>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="prefix">The type name.</param>
+    /// <param name="namePrefix">The type name.</param>
     /// <param name="definition">The SQL definition of the type.</param>
-    public UserDefinedType(SqlConnection connection, string prefix, string definition)
-        : base(connection, "[dbo]." + NameUtilities.GenerateLongName(prefix), definition)
+    public UserDefinedType(SqlConnection connection, string namePrefix, string definition)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
     {
     }
 
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         using SqlCommand createCommand = Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE TYPE {Name} AS {definition}";
+        createCommand.CommandText = $"CREATE TYPE [dbo].{EscapedName} AS {State}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -49,8 +49,8 @@ public sealed class UserDefinedType : DatabaseObject
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (TYPE_ID(@typeName) IS NOT NULL) " +
-            $"DROP TYPE {Name}";
-        dropCommand.Parameters.AddWithValue("@typeName", Name);
+            $"DROP TYPE {EscapedName}";
+        dropCommand.Parameters.AddWithValue("@typeName", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

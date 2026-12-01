@@ -9,7 +9,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// <summary>
 /// A transient table, created at the start of its scope and dropped when disposed.
 /// </summary>
-public sealed class Table : DatabaseObject
+public sealed class Table : DatabaseObject<string>
 {
     /// <summary>
     /// Initializes a new instance of the Table class using the specified SQL connection, table name prefix, and table
@@ -20,52 +20,36 @@ public sealed class Table : DatabaseObject
     /// creation.
     /// </remarks>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="prefix">The prefix for the table name. Can begin with '#' or '##' to indicate a temporary table.</param>
+    /// <param name="namePrefix">The prefix for the table name. Can begin with '#' or '##' to indicate a temporary table.</param>
     /// <param name="definition">The SQL definition describing the structure of the table, including columns and data types.</param>
-    public Table(SqlConnection connection, string prefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(prefix), definition)
+    public Table(SqlConnection connection, string namePrefix, string definition)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
     {
     }
 
-    private Table(SqlConnection connection, string name, string definition, NameIsVerbatim _)
-        : base(connection, name, definition)
-    {
-    }
-
-    private Table(SqlConnection connection, string name, ExistingObject adopt)
-        : base(connection, name, adopt)
-    {
-    }
-
-    /// <summary>
-    /// Creates a table using the caller-supplied name verbatim, instead of generating one.
-    /// </summary>
-    /// <remarks>
-    /// Prefer the prefix-based constructor: generated names embed a GUID and so cannot collide
-    /// between concurrent test runs against a shared database. This overload exists for the
-    /// minority of tests that must control the name exactly - either because the name itself is
-    /// under test (for example, one containing special characters), or because the same table has
-    /// to be addressed through several different connections.
-    /// </remarks>
-    /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="name">The table name, already quoted/escaped by the caller if it needs to be.</param>
-    /// <param name="definition">The SQL definition describing the structure of the table, including columns and data types.</param>
-    public static Table WithName(SqlConnection connection, string name, string definition) =>
-        new(connection, name, definition, NameIsVerbatim.Yes);
-
-    /// <summary>
-    /// Adopts a table that already exists, so that it is dropped when the returned instance is
-    /// disposed. No table is created.
-    /// </summary>
-    /// <remarks>
-    /// For tables the server creates as a side effect of creating something else, and which
-    /// therefore have no CREATE statement of their own but must still be dropped — the history
-    /// table behind a <see cref="TemporalTable"/> being the motivating case.
-    /// </remarks>
-    /// <param name="connection">The SQL connection used to drop the table.</param>
-    /// <param name="name">The table name, already quoted/escaped by the caller if it needs to be.</param>
-    public static Table AdoptExisting(SqlConnection connection, string name) =>
-        new(connection, name, ExistingObject.Adopt);
+    // private Table(SqlConnection connection, string name, string definition, NameIsVerbatim _)
+    //     : base(connection, name, definition)
+    // {
+    // }
+    //
+    // private Table(SqlConnection connection, string name, ExistingObject adopt)
+    //     : base(connection, name, adopt)
+    // {
+    // }
+    //
+    // /// <summary>
+    // /// Adopts a table that already exists, so that it is dropped when the returned instance is
+    // /// disposed. No table is created.
+    // /// </summary>
+    // /// <remarks>
+    // /// For tables the server creates as a side effect of creating something else, and which
+    // /// therefore have no CREATE statement of their own but must still be dropped — the history
+    // /// table behind a <see cref="TemporalTable"/> being the motivating case.
+    // /// </remarks>
+    // /// <param name="connection">The SQL connection used to drop the table.</param>
+    // /// <param name="name">The table name, already quoted/escaped by the caller if it needs to be.</param>
+    // public static Table AdoptExisting(SqlConnection connection, string name) =>
+    //     new(connection, name, ExistingObject.Adopt);
 
     /// <summary>
     /// Deletes all data from the table.
@@ -74,7 +58,7 @@ public sealed class Table : DatabaseObject
     {
         using SqlCommand deleteCommand = Connection.CreateCommand();
         deleteCommand.CommandType = CommandType.Text;
-        deleteCommand.CommandText = $"DELETE FROM {Name}";
+        deleteCommand.CommandText = $"DELETE FROM {EscapedName}";
 
         deleteCommand.ExecuteNonQuery();
     }
@@ -86,17 +70,17 @@ public sealed class Table : DatabaseObject
     {
         using SqlCommand truncateCommand = Connection.CreateCommand();
         truncateCommand.CommandType = CommandType.Text;
-        truncateCommand.CommandText = $"TRUNCATE TABLE {Name}";
+        truncateCommand.CommandText = $"TRUNCATE TABLE {EscapedName}";
 
         truncateCommand.ExecuteNonQuery();
     }
 
     /// <inheritdoc />
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         using SqlCommand createCommand = Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE TABLE {Name} {definition}";
+        createCommand.CommandText = $"CREATE TABLE {EscapedName} {State}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -112,8 +96,8 @@ public sealed class Table : DatabaseObject
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
-            $"DROP TABLE {Name}";
-        dropCommand.Parameters.AddWithValue("@name", Name);
+            $"DROP TABLE {EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

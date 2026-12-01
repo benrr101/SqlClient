@@ -4,7 +4,6 @@
 
 using System.Data;
 using System.Security.Cryptography;
-using Microsoft.Data.SqlClient.TestCommon;
 
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
@@ -13,10 +12,6 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// </summary>
 public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
 {
-    private const string DefinitionTemplate =
-        "CREATE COLUMN ENCRYPTION KEY {0} WITH VALUES" +
-        "  (COLUMN_MASTER_KEY = {1}, ALGORITHM = 'RSA_OAEP', ENCRYPTED_VALUE = 0x{2})";
-
     private const int PlaintextKeyLength = 32;
 
     /// <summary>
@@ -27,24 +22,20 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
     /// <param name="namePrefix">The column encryption key name.</param>
     /// <param name="cmkOrigin">The column master key which backs this encryption key.</param>
     public ColumnEncryptionKey(SqlConnection connection, string namePrefix, ColumnMasterKey cmkOrigin)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition: DefinitionTemplate,
-            state: cmkOrigin)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), state: cmkOrigin)
     {
     }
 
-    private ColumnMasterKey ColumnMasterKey => State;
-
     /// <inheritdoc/>
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         string encryptedValue;
-
         using (RandomNumberGenerator rnd = RandomNumberGenerator.Create())
         {
             byte[] randomPlaintext = new byte[PlaintextKeyLength];
 
             rnd.GetBytes(randomPlaintext);
-            byte[] encryptedPlaintext = ColumnMasterKey.Encrypt(randomPlaintext);
+            byte[] encryptedPlaintext = State.Encrypt(randomPlaintext);
 
             #if NET
             encryptedValue = Convert.ToHexString(encryptedPlaintext);
@@ -53,8 +44,15 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
             #endif
         }
 
-        definition = string.Format(definition, Name, ColumnMasterKey.Name, encryptedValue);
-        using SqlCommand createCommand = new(definition, Connection);
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText =
+            $"CREATE COLUMN ENCRYPTION KEY {EscapedName} " +
+            $"WITH VALUES (" +
+            $"  COLUMN_MASTER_KEY = {State.EscapedName}," +
+            $"  ALGORITHM = 'RSA_OAEP'," +
+            $"  ENCRYPTED_VALUE = 0x{encryptedValue}" +
+            $")";
 
         createCommand.ExecuteNonQuery();
     }
@@ -69,7 +67,7 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
             $"  FROM sys.column_encryption_keys" +
             $"  WHERE name = @Name" +
             $") " +
-            $"DROP COLUMN ENCRYPTION KEY {Name}";
+            $"DROP COLUMN ENCRYPTION KEY {EscapedName}";
         dropCommand.Parameters.AddWithValue("@Name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();

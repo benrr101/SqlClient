@@ -9,7 +9,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// <summary>
 /// A transient stored procedure, created at the start of its scope and dropped when disposed.
 /// </summary>
-public sealed class StoredProcedure : DatabaseObject
+public sealed class StoredProcedure : DatabaseObject<string>
 {
     /// <summary>
     /// Initializes a new instance of the StoredProcedure class using the specified SQL connection,
@@ -20,38 +20,18 @@ public sealed class StoredProcedure : DatabaseObject
     /// before creation.
     /// </remarks>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="prefix">The stored procedure name. Can begin with '#' or '##' to indicate a temporary procedure.</param>
+    /// <param name="namePrefix">The stored procedure name. Can begin with '#' or '##' to indicate a temporary procedure.</param>
     /// <param name="definition">The SQL definition of the stored procedure.</param>
-    public StoredProcedure(SqlConnection connection, string prefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(prefix), definition)
+    public StoredProcedure(SqlConnection connection, string namePrefix, string definition)
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
     {
     }
 
-    private StoredProcedure(SqlConnection connection, string name, string definition, NameIsVerbatim _)
-        : base(connection, name, definition)
-    {
-    }
-
-    /// <summary>
-    /// Creates a stored procedure using the caller-supplied name verbatim, instead of generating one.
-    /// </summary>
-    /// <remarks>
-    /// Prefer the prefix-based constructor: generated names embed a GUID and so cannot collide
-    /// between concurrent test runs against a shared database. This overload exists for the
-    /// minority of tests that must control the name exactly, for example because the same
-    /// procedure has to be created and addressed over several different connections.
-    /// </remarks>
-    /// <param name="connection">The SQL connection used to interact with the database.</param>
-    /// <param name="name">The procedure name, already quoted/escaped by the caller if it needs to be.</param>
-    /// <param name="definition">The SQL definition of the stored procedure.</param>
-    public static StoredProcedure WithName(SqlConnection connection, string name, string definition) =>
-        new(connection, name, definition, NameIsVerbatim.Yes);
-
-    protected override void CreateObject(string definition)
+    protected override void CreateObject()
     {
         using SqlCommand createCommand = Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE PROCEDURE {Name} {definition}";
+        createCommand.CommandText = $"CREATE PROCEDURE {EscapedName} {State}";
 
         createCommand.ExecuteNonQuery();
     }
@@ -66,8 +46,8 @@ public sealed class StoredProcedure : DatabaseObject
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
-            $"DROP PROCEDURE {Name}";
-        dropCommand.Parameters.AddWithValue("@name", Name);
+            $"DROP PROCEDURE {EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

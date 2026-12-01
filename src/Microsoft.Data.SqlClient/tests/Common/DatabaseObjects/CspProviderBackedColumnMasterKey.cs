@@ -29,8 +29,11 @@ public sealed class CspProviderBackedColumnMasterKey : ColumnMasterKey
     /// <param name="namePrefix">The column master key name.</param>
     /// <param name="cspProvider">The certificate to wrap. Must contain a CSP-backed private key.</param>
     /// <param name="allowEnclaveComputations"><c>true</c> to enable enclave computations.</param>
-    public CspProviderBackedColumnMasterKey(SqlConnection connection, string namePrefix,
-        CspCertificateFixture cspProvider, bool allowEnclaveComputations)
+    public CspProviderBackedColumnMasterKey(
+        SqlConnection connection,
+        string namePrefix,
+        CspCertificateFixture cspProvider,
+        bool allowEnclaveComputations)
         : base(connection, namePrefix, GenerateCreationParameters(cspProvider, allowEnclaveComputations))
     {
     }
