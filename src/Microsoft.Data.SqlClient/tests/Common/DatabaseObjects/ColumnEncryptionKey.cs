@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
 using System.Security.Cryptography;
 using Microsoft.Data.SqlClient.TestCommon;
 
@@ -12,12 +13,11 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// </summary>
 public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
 {
+    private const string DefinitionTemplate =
+        "CREATE COLUMN ENCRYPTION KEY {0} WITH VALUES" +
+        "  (COLUMN_MASTER_KEY = {1}, ALGORITHM = 'RSA_OAEP', ENCRYPTED_VALUE = 0x{2})";
+
     private const int PlaintextKeyLength = 32;
-
-    private const string DefinitionTemplate = "CREATE COLUMN ENCRYPTION KEY {0} WITH VALUES" +
-        " (COLUMN_MASTER_KEY = {1}, ALGORITHM = 'RSA_OAEP', ENCRYPTED_VALUE = 0x{2})";
-
-    private ColumnMasterKey ColumnMasterKey => State;
 
     /// <summary>
     /// Initializes a new instance of the ColumnEncryptionKey class using the specified SQL connection,
@@ -32,6 +32,9 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
     {
     }
 
+    private ColumnMasterKey ColumnMasterKey => State;
+
+    /// <inheritdoc/>
     protected override void CreateObject(string definition)
     {
         string encryptedValue;
@@ -39,12 +42,15 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
         using (RandomNumberGenerator rnd = RandomNumberGenerator.Create())
         {
             byte[] randomPlaintext = new byte[PlaintextKeyLength];
-            byte[] encryptedPlaintext;
 
             rnd.GetBytes(randomPlaintext);
-            encryptedPlaintext = ColumnMasterKey.Encrypt(randomPlaintext);
+            byte[] encryptedPlaintext = ColumnMasterKey.Encrypt(randomPlaintext);
 
+            #if NET
+            encryptedValue = Convert.ToHexString(encryptedPlaintext);
+            #else
             encryptedValue = BitConverter.ToString(encryptedPlaintext).Replace("-", "");
+            #endif
         }
 
         definition = string.Format(definition, Name, ColumnMasterKey.Name, encryptedValue);
@@ -55,7 +61,15 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
 
     protected override void DropObject()
     {
-        using SqlCommand dropCommand = new($"IF EXISTS (SELECT 1 FROM sys.column_encryption_keys where name = @Name) DROP COLUMN ENCRYPTION KEY {Name}", Connection);
+        using SqlCommand dropCommand = Connection.CreateCommand();
+        dropCommand.CommandType = CommandType.Text;
+        dropCommand.CommandText =
+            $"IF EXISTS (" +
+            $"  SELECT 1 " +
+            $"  FROM sys.column_encryption_keys" +
+            $"  WHERE name = @Name" +
+            $") " +
+            $"DROP COLUMN ENCRYPTION KEY {Name}";
         dropCommand.Parameters.AddWithValue("@Name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
