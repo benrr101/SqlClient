@@ -5,7 +5,7 @@
 using System;
 using System.Text;
 
-namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
+namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
 /// Base class for a transient database object (such as a table, type or
