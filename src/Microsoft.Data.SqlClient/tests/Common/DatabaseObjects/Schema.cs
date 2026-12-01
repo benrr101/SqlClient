@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
+
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
@@ -37,9 +39,10 @@ public sealed class Schema : DatabaseObject
     /// </remarks>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
     /// <param name="name">The schema name, already quoted/escaped by the caller if it needs to be.</param>
-    public static Schema WithName(SqlConnection connection, string name)
-        => new(connection, name, NameIsVerbatim.Yes);
+    public static Schema WithName(SqlConnection connection, string name) =>
+        new(connection, name, NameIsVerbatim.Yes);
 
+    /// <inheritdoc/>
     protected override void CreateObject(string definition)
     {
         // NOTE: CREATE SCHEMA must be the first statement in its batch, so it cannot be guarded
@@ -50,14 +53,18 @@ public sealed class Schema : DatabaseObject
         createCommand.ExecuteNonQuery();
     }
 
+    /// <inheritdoc/>
     protected override void DropObject()
     {
         // NOTE: The name is passed to SCHEMA_ID() as a parameter rather than being interpolated
         //   into a string literal, because it may embed Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP SCHEMA is already bracket-quoted.
-        using SqlCommand dropCommand = new($"IF (SCHEMA_ID(@name) IS NOT NULL) DROP SCHEMA {Name}", Connection);
-
+        using SqlCommand dropCommand = Connection.CreateCommand();
+        dropCommand.CommandType = CommandType.Text;
+        dropCommand.CommandText =
+            $"IF (SCHEMA_ID(@name) IS NOT NULL) " +
+            $"DROP SCHEMA {Name}";
         dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
         dropCommand.ExecuteNonQuery();
