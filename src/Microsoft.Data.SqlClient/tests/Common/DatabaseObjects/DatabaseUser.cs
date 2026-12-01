@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
+
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
@@ -12,8 +14,6 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// </remarks>
 public sealed class DatabaseUser : DatabaseObject<string>
 {
-    public string DatabaseName => State;
-
     /// <summary>
     /// Initializes a new instance of the DatabaseUser class using the specified SQL connection
     /// and associated server login.
@@ -26,9 +26,13 @@ public sealed class DatabaseUser : DatabaseObject<string>
     {
     }
 
+    public string DatabaseName => State;
+
     protected override void CreateObject(string definition)
     {
-        using SqlCommand createCommand = new($"CREATE USER {Name} {definition}", Connection);
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText = $"CREATE USER {Name} {definition}";
 
         ExecuteCommandInDatabase(createCommand);
     }
@@ -39,7 +43,11 @@ public sealed class DatabaseUser : DatabaseObject<string>
         //   a string literal, because it embeds Environment.UserName/MachineName (see
         //   DatabaseObject.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP USER is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = new($"IF USER_ID(@name) IS NOT NULL DROP USER {Name}", Connection);
+        using SqlCommand dropCommand = Connection.CreateCommand();
+        dropCommand.CommandType = CommandType.Text;
+        dropCommand.CommandText =
+            $"IF USER_ID(@name) IS NOT NULL " +
+            $"DROP USER {Name}";
 
         dropCommand.Parameters.AddWithValue("@name", UnescapedName);
 
@@ -51,7 +59,9 @@ public sealed class DatabaseUser : DatabaseObject<string>
         // In some cases, we want to manage a database user in a different database to the one that the connection
         // currently has open. In such a case, we need to change the database context for the command execution
         // and then restore it afterwards.
-        string? originalDatabase = DatabaseName == command.Connection.Database ? null : command.Connection.Database;
+        string? originalDatabase = DatabaseName == command.Connection.Database
+            ? null
+            : command.Connection.Database;
 
         try
         {
