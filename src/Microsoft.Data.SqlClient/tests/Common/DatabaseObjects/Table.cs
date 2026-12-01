@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
+
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
@@ -48,8 +50,8 @@ public sealed class Table : DatabaseObject
     /// <param name="connection">The SQL connection used to interact with the database.</param>
     /// <param name="name">The table name, already quoted/escaped by the caller if it needs to be.</param>
     /// <param name="definition">The SQL definition describing the structure of the table, including columns and data types.</param>
-    public static Table WithName(SqlConnection connection, string name, string definition)
-        => new(connection, name, definition, NameIsVerbatim.Yes);
+    public static Table WithName(SqlConnection connection, string name, string definition) =>
+        new(connection, name, definition, NameIsVerbatim.Yes);
 
     /// <summary>
     /// Adopts a table that already exists, so that it is dropped when the returned instance is
@@ -62,35 +64,17 @@ public sealed class Table : DatabaseObject
     /// </remarks>
     /// <param name="connection">The SQL connection used to drop the table.</param>
     /// <param name="name">The table name, already quoted/escaped by the caller if it needs to be.</param>
-    public static Table AdoptExisting(SqlConnection connection, string name)
-        => new(connection, name, ExistingObject.Adopt);
-
-    protected override void CreateObject(string definition)
-    {
-        using SqlCommand createCommand = new($"CREATE TABLE {Name} {definition}", Connection);
-
-        createCommand.ExecuteNonQuery();
-    }
-
-    protected override void DropObject()
-    {
-        // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
-        //   into a string literal, because it embeds Environment.UserName/MachineName (see
-        //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
-        //   The identifier in DROP TABLE is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = new($"IF (OBJECT_ID(@name) IS NOT NULL) DROP TABLE {Name}", Connection);
-
-        dropCommand.Parameters.AddWithValue("@name", Name);
-
-        dropCommand.ExecuteNonQuery();
-    }
+    public static Table AdoptExisting(SqlConnection connection, string name) =>
+        new(connection, name, ExistingObject.Adopt);
 
     /// <summary>
     /// Deletes all data from the table.
     /// </summary>
     public void DeleteData()
     {
-        using SqlCommand deleteCommand = new($"DELETE FROM {Name}", Connection);
+        using SqlCommand deleteCommand = Connection.CreateCommand();
+        deleteCommand.CommandType = CommandType.Text;
+        deleteCommand.CommandText = $"DELETE FROM {Name}";
 
         deleteCommand.ExecuteNonQuery();
     }
@@ -100,8 +84,37 @@ public sealed class Table : DatabaseObject
     /// </summary>
     public void Truncate()
     {
-        using SqlCommand truncateCommand = new($"TRUNCATE TABLE {Name}", Connection);
+        using SqlCommand truncateCommand = Connection.CreateCommand();
+        truncateCommand.CommandType = CommandType.Text;
+        truncateCommand.CommandText = $"TRUNCATE TABLE {Name}";
 
         truncateCommand.ExecuteNonQuery();
+    }
+
+    /// <inheritdoc />
+    protected override void CreateObject(string definition)
+    {
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText = $"CREATE TABLE {Name} {definition}";
+
+        createCommand.ExecuteNonQuery();
+    }
+
+    /// <inheritdoc />
+    protected override void DropObject()
+    {
+        // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
+        //   into a string literal, because it embeds Environment.UserName/MachineName (see
+        //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
+        //   The identifier in DROP TABLE is already bracket-quoted by GenerateLongName.
+        using SqlCommand dropCommand = Connection.CreateCommand();
+        dropCommand.CommandType = CommandType.Text;
+        dropCommand.CommandText =
+            $"IF (OBJECT_ID(@name) IS NOT NULL) " +
+            $"DROP TABLE {Name}";
+        dropCommand.Parameters.AddWithValue("@name", Name);
+
+        dropCommand.ExecuteNonQuery();
     }
 }
