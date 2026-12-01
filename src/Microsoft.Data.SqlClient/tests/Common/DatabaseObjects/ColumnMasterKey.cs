@@ -5,7 +5,7 @@
 using System.Text;
 using Microsoft.Data.SqlClient.TestCommon;
 
-namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
+namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
 /// A column master key, created at the start of its scope and dropped when disposed.

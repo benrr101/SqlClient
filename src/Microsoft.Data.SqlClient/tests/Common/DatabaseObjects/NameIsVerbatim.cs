@@ -2,7 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
+namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
 /// Distinguishes a constructor that takes a caller-supplied name verbatim from the prefix-based
