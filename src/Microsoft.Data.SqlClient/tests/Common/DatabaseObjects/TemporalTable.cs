@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Data;
+
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 /// <summary>
@@ -17,11 +19,6 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// </remarks>
 public sealed class TemporalTable : DatabaseObject
 {
-    /// <summary>
-    /// The history table backing this temporal table. Dropped along with it.
-    /// </summary>
-    public Table HistoryTable { get; }
-
     /// <summary>
     /// Initializes a new system-versioned table and adopts the history table created alongside it.
     /// </summary>
@@ -49,13 +46,23 @@ public sealed class TemporalTable : DatabaseObject
         HistoryTable = Table.AdoptExisting(connection, historyName);
     }
 
+    /// <summary>
+    /// The history table backing this temporal table. Dropped along with it.
+    /// </summary>
+    public Table HistoryTable { get; }
+
+    /// <inheritdoc />
     protected override void CreateObject(string definition)
     {
-        using SqlCommand createCommand = new($"CREATE TABLE {Name} {definition}", Connection);
+        using SqlCommand createCommand = Connection.CreateCommand();
+        createCommand.CommandType = CommandType.Text;
+        createCommand.CommandText = $"CREATE TABLE {Name} {definition}";
 
         createCommand.ExecuteNonQuery();
     }
 
+
+    /// <inheritdoc />
     protected override void DropObject()
     {
         // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
@@ -65,15 +72,16 @@ public sealed class TemporalTable : DatabaseObject
         //
         //   Ordering is load-bearing: SYSTEM_VERSIONING must be switched off before the period can
         //   be dropped, and the period before the table itself.
-        using (SqlCommand dropCommand = new($"""
-            IF (OBJECT_ID(@name) IS NOT NULL)
-            BEGIN
-                ALTER TABLE {Name} SET (SYSTEM_VERSIONING = OFF);
-                ALTER TABLE {Name} DROP PERIOD FOR SYSTEM_TIME;
-                DROP TABLE {Name};
-            END
-            """, Connection))
+        using (SqlCommand dropCommand = Connection.CreateCommand())
         {
+            dropCommand.CommandType = CommandType.Text;
+            dropCommand.CommandText =
+                $"IF (OBJECT_ID(@name) IS NOT NULL) " +
+                $"BEGIN" +
+                $"  ALTER TABLE {Name} SET (SYSTEM_VERSIONING = OFF);" +
+                $"  ALTER TABLE {Name} DROP PERIOD FOR SYSTEM_TIME;" +
+                $"  DROP TABLE {Name}; " +
+                $"END";
             dropCommand.Parameters.AddWithValue("@name", Name);
 
             dropCommand.ExecuteNonQuery();
