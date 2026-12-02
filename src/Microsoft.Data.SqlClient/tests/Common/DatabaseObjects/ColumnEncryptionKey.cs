@@ -22,12 +22,17 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
     /// <param name="namePrefix">The column encryption key name.</param>
     /// <param name="cmkOrigin">The column master key which backs this encryption key.</param>
     public ColumnEncryptionKey(SqlConnection connection, string namePrefix, ColumnMasterKey cmkOrigin)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), state: cmkOrigin)
+        : base(
+            connection,
+            NameUtilities.GenerateLongName(namePrefix),
+            CreateObject,
+            DropObject,
+            extendedState: cmkOrigin)
     {
     }
 
     /// <inheritdoc/>
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState baseState, ColumnMasterKey columnMasterKey)
     {
         string encryptedValue;
         using (RandomNumberGenerator rnd = RandomNumberGenerator.Create())
@@ -35,7 +40,7 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
             byte[] randomPlaintext = new byte[PlaintextKeyLength];
 
             rnd.GetBytes(randomPlaintext);
-            byte[] encryptedPlaintext = State.Encrypt(randomPlaintext);
+            byte[] encryptedPlaintext = columnMasterKey.Encrypt(randomPlaintext);
 
             #if NET
             encryptedValue = Convert.ToHexString(encryptedPlaintext);
@@ -44,12 +49,12 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
             #endif
         }
 
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
         createCommand.CommandText =
-            $"CREATE COLUMN ENCRYPTION KEY {EscapedName} " +
+            $"CREATE COLUMN ENCRYPTION KEY {baseState.EscapedName} " +
             $"WITH VALUES (" +
-            $"  COLUMN_MASTER_KEY = {State.EscapedName}," +
+            $"  COLUMN_MASTER_KEY = {columnMasterKey.EscapedName}," +
             $"  ALGORITHM = 'RSA_OAEP'," +
             $"  ENCRYPTED_VALUE = 0x{encryptedValue}" +
             $")";
@@ -57,9 +62,9 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
         createCommand.ExecuteNonQuery();
     }
 
-    protected override void DropObject()
+    private static void DropObject(ConstructionState baseState, ColumnMasterKey _)
     {
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF EXISTS (" +
@@ -67,8 +72,8 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
             $"  FROM sys.column_encryption_keys" +
             $"  WHERE name = @Name" +
             $") " +
-            $"DROP COLUMN ENCRYPTION KEY {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@Name", UnescapedName);
+            $"DROP COLUMN ENCRYPTION KEY {baseState.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@Name", baseState.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

@@ -24,33 +24,38 @@ public sealed class ScalarFunction : DatabaseObject<string>
     /// <param name="namePrefix">The prefix for the function name.</param>
     /// <param name="definition">The SQL definition of the function, following the function name.</param>
     public ScalarFunction(SqlConnection connection, string namePrefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
+        : base(
+            connection,
+            NameUtilities.GenerateLongName(namePrefix),
+            CreateObject,
+            DropObject,
+            extendedState: definition)
     {
     }
 
     /// <inheritdoc/>
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState baseState, string funcDefinition)
     {
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE FUNCTION {EscapedName} {State}";
+        createCommand.CommandText = $"CREATE FUNCTION {baseState.EscapedName} {funcDefinition}";
 
         createCommand.ExecuteNonQuery();
     }
 
     /// <inheritdoc/>
-    protected override void DropObject()
+    private static void DropObject(ConstructionState baseState, string _)
     {
         // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
         //   into a string literal, because it may embed Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP FUNCTION is already bracket-quoted.
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
-            $"DROP FUNCTION {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
+            $"DROP FUNCTION {baseState.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", baseState.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

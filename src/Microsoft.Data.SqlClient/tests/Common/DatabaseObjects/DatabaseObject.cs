@@ -6,11 +6,21 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
 public abstract class DatabaseObject : IDisposable
 {
+    private readonly Action<ConstructionState> _createObject;
+    private readonly Action<ConstructionState> _dropObject;
+
     private bool _isDisposed = false;
 
-    protected DatabaseObject(SqlConnection conn, string escapedName)
+    protected DatabaseObject(
+        SqlConnection conn,
+        string escapedName,
+        Action<ConstructionState> createObject,
+        Action<ConstructionState> dropObject)
     {
         // Store state
+        _createObject = createObject;
+        _dropObject = dropObject;
+
         Connection = conn;
         EscapedName = escapedName;
         UnescapedName = EscapedName.Substring(1, EscapedName.Length - 2).Replace("]]", "]");
@@ -54,29 +64,6 @@ public abstract class DatabaseObject : IDisposable
     }
 
     /// <summary>
-    /// Creates the object with a given definition.
-    /// </summary>
-    /// <remarks>
-    /// By the time this is called, <see cref="Connection"/> will be open.
-    /// </remarks>
-    protected abstract void CreateObject();
-
-    /// <summary>
-    /// Drops the object created by <see cref="CreateObject"/>.
-    /// </summary>
-    /// <remarks>
-    /// By the time this is called, <see cref="Connection"/> will be open.
-    ///
-    /// Implementations must be safe to call more than once and must not throw when the object does
-    /// not exist. They are not required to be exception-free beyond that: the guard against a
-    /// leftover object is inherently racy (the existence check and the DROP are separate
-    /// statements), and the connection itself can fail at any moment. <see cref="TryDrop"/> owns
-    /// that problem — it retries on a fresh connection and reports anything it cannot remove — so
-    /// no failure from here ever escapes to a caller.
-    /// </remarks>
-    protected abstract void DropObject();
-
-    /// <summary>
     /// Describes where the object lives, for the leak report.
     /// </summary>
     private string DescribeLocation()
@@ -112,7 +99,15 @@ public abstract class DatabaseObject : IDisposable
         // Create the object
         try
         {
-            CreateObject();
+            EnsureConnectionOpen();
+
+            ConstructionState state = new()
+            {
+                Connection = Connection,
+                EscapedName = EscapedName,
+                UnescapedName = UnescapedName
+            };
+            _createObject(state);
         }
         catch
         {
@@ -141,7 +136,14 @@ public abstract class DatabaseObject : IDisposable
         try
         {
             EnsureConnectionOpen();
-            DropObject();
+
+            ConstructionState state = new()
+            {
+                Connection = Connection,
+                EscapedName = EscapedName,
+                UnescapedName = UnescapedName
+            };
+            _dropObject(state);
         }
         catch
         {
@@ -182,7 +184,13 @@ public abstract class DatabaseObject : IDisposable
         {
             Connection.Close();
             Connection.Open();
-            DropObject();
+            ConstructionState state = new()
+            {
+                Connection = Connection,
+                EscapedName = EscapedName,
+                UnescapedName = UnescapedName
+            };
+            _dropObject(state);
 
             return true;
         }
@@ -199,75 +207,11 @@ public abstract class DatabaseObject : IDisposable
             return false;
         }
     }
+
+    public struct ConstructionState
+    {
+        public SqlConnection Connection { get; init; }
+        public string EscapedName { get; init; }
+        public string UnescapedName { get; init; }
+    }
 }
-
-// /// <summary>
-// /// Base class for a transient database object (such as a table, type or
-// /// stored procedure.)
-// /// </summary>
-// /// <typeparam name="TState">
-// /// The type of the internal state accessible to derived types at the point of object creation
-// /// via the <see cref="State"/> property.
-// /// </typeparam>
-// public abstract class DatabaseObject<TState> : IDisposable
-// {
-//
-//     public string UnescapedName => Name.Substring(1, Name.Length - 2).Replace("]]", "]");
-//
-//     protected DatabaseObject(SqlConnection connection, string name, string definition, TState state)
-//     {
-//         Connection = connection;
-//         State = state;
-//         Name = name;
-//
-//     }
-//
-//     /// <summary>
-//     /// Adopts an object that already exists, so that it is dropped when this instance is disposed.
-//     /// Nothing is created.
-//     /// </summary>
-//     /// <remarks>
-//     /// Necessary for objects the server creates as a side effect of creating something else, which
-//     /// therefore have no CREATE statement of their own but still have to be dropped. The temporal
-//     /// history table behind <see cref="TemporalTable"/> is the motivating case.
-//     /// </remarks>
-//     protected DatabaseObject(SqlConnection connection, string name, TState state, ExistingObject _)
-//     {
-//         Connection = connection;
-//         State = state;
-//         Name = name;
-//
-//         EnsureConnectionOpen();
-//     }
-//
-//
-//
-
-//
-
-//
-//
-//     protected abstract void CreateObject(string definition);
-//
-//
-//     protected abstract void DropObject();
-//
-//
-// }
-
-// /// <summary>
-// /// Base class for a transient database object (such as a table, type or
-// /// stored procedure.)
-// /// </summary>
-// public abstract class DatabaseObject : DatabaseObject<object?>
-// {
-//     protected DatabaseObject(SqlConnection connection, string name, string definition)
-//         : base(connection, name, definition, state: null)
-//     {
-//     }
-//
-//     protected DatabaseObject(SqlConnection connection, string name, ExistingObject adopt)
-//         : base(connection, name, state: null, adopt)
-//     {
-//     }
-// }
