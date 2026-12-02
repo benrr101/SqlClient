@@ -23,31 +23,36 @@ public sealed class StoredProcedure : DatabaseObject<string>
     /// <param name="namePrefix">The stored procedure name. Can begin with '#' or '##' to indicate a temporary procedure.</param>
     /// <param name="definition">The SQL definition of the stored procedure.</param>
     public StoredProcedure(SqlConnection connection, string namePrefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
+        : base(
+            connection,
+            NameUtilities.GenerateLongName(namePrefix),
+            CreateObject,
+            DropObject,
+            extendedState: definition)
     {
     }
 
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState baseState, string sprocDefinition)
     {
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE PROCEDURE {EscapedName} {State}";
+        createCommand.CommandText = $"CREATE PROCEDURE {baseState.EscapedName} {sprocDefinition}";
 
         createCommand.ExecuteNonQuery();
     }
 
-    protected override void DropObject()
+    private static void DropObject(ConstructionState baseState, string _)
     {
         // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
         //   into a string literal, because it embeds Environment.UserName/MachineName (see
         //   DatabaseObject.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP PROCEDURE is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
-            $"DROP PROCEDURE {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
+            $"DROP PROCEDURE {baseState.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", baseState.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

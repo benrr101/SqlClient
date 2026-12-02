@@ -12,31 +12,41 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// </summary>
 public abstract class ColumnMasterKey : DatabaseObject<ColumnMasterKey.CreationParameters>
 {
+    private readonly string _keyPath;
+    private readonly SqlColumnEncryptionKeyStoreProvider _provider;
+
     protected ColumnMasterKey(SqlConnection connection, string namePrefix, CreationParameters creationParameters)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), state: creationParameters)
+        : base(
+            connection,
+            NameUtilities.GenerateLongName(namePrefix),
+            CreateObject,
+            DropObject,
+            extendedState: creationParameters)
     {
+        _keyPath = creationParameters.KeyPath;
+        _provider = creationParameters.Provider;
     }
 
     public byte[] Encrypt(byte[] columnEncryptionKey) =>
-        State.Provider.EncryptColumnEncryptionKey(State.KeyPath, "RSA_OAEP", columnEncryptionKey);
+        _provider.EncryptColumnEncryptionKey(_keyPath, "RSA_OAEP", columnEncryptionKey);
 
     public byte[] Decrypt(byte[] encryptedColumnEncryptionKey) =>
-        State.Provider.DecryptColumnEncryptionKey(State.KeyPath, "RSA_OAEP", encryptedColumnEncryptionKey);
+        _provider.DecryptColumnEncryptionKey(_keyPath, "RSA_OAEP", encryptedColumnEncryptionKey);
 
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState baseState, CreationParameters extendedState)
     {
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
         createCommand.CommandText =
-            $"CREATE COLUMN MASTER KEY {EscapedName} WITH (" +
-            $"  KEY_STORE_PROVIDER_NAME = '{State.ProviderName}', " +
-            $"  KEY_PATH = '{State.KeyPath}'";
+            $"CREATE COLUMN MASTER KEY {baseState.EscapedName} WITH (" +
+            $"  KEY_STORE_PROVIDER_NAME = '{extendedState.ProviderName}', " +
+            $"  KEY_PATH = '{extendedState.KeyPath}'";
 
-        if (State.AllowEnclaveComputations)
+        if (extendedState.AllowEnclaveComputations)
         {
-            byte[] signature = State.Provider.SignColumnMasterKeyMetadata(
-                State.KeyPath,
-                State.AllowEnclaveComputations);
+            byte[] signature = extendedState.Provider.SignColumnMasterKeyMetadata(
+                extendedState.KeyPath,
+                extendedState.AllowEnclaveComputations);
 
             #if NET
             string signatureString = Convert.ToHexString(signature);
@@ -52,9 +62,9 @@ public abstract class ColumnMasterKey : DatabaseObject<ColumnMasterKey.CreationP
         createCommand.ExecuteNonQuery();
     }
 
-    protected override void DropObject()
+    private static void DropObject(ConstructionState baseState, CreationParameters extendedState)
     {
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF EXISTS (" +
@@ -62,8 +72,8 @@ public abstract class ColumnMasterKey : DatabaseObject<ColumnMasterKey.CreationP
             $"  FROM sys.column_master_keys" +
             $"  WHERE name = @Name" +
             $")" +
-            $"DROP COLUMN MASTER KEY {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@Name", UnescapedName);
+            $"DROP COLUMN MASTER KEY {baseState.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@Name", baseState.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }
