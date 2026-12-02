@@ -54,7 +54,7 @@ public sealed class ColumnEncryptionKey : DatabaseObject<ColumnMasterKey>
         createCommand.CommandText =
             $"CREATE COLUMN ENCRYPTION KEY {baseState.EscapedName} " +
             $"WITH VALUES (" +
-            $"  COLUMN_MASTER_KEY = {columnMasterKey.EscapedName}," +
+            $"  COLUMN_MASTER_KEY = {columnMasterKey.Name}," +
             $"  ALGORITHM = 'RSA_OAEP'," +
             $"  ENCRYPTED_VALUE = 0x{encryptedValue}" +
             $")";

@@ -22,8 +22,8 @@ public abstract class DatabaseObject : IDisposable
         _dropObject = dropObject;
 
         Connection = conn;
-        EscapedName = escapedName;
-        UnescapedName = EscapedName.Substring(1, EscapedName.Length - 2).Replace("]]", "]");
+        Name = escapedName;
+        UnescapedName = Name.Substring(1, Name.Length - 2).Replace("]]", "]");
 
         // Remove any object left behind by an earlier run before creating this one. Best-effort:
         // if it cannot be removed, CREATE will report the collision far more clearly than a drop
@@ -32,8 +32,16 @@ public abstract class DatabaseObject : IDisposable
         TryCreate();
     }
 
-    public string EscapedName { get; }
+    /// <summary>
+    /// Gets the *escaped* name of the object. This is suitable for direct injection into SQL
+    /// statements.
+    /// </summary>
+    public string Name { get; }
 
+    /// <summary>
+    /// Gets the *unescaped* name of the object. This is suitable for usage in parameters and other
+    /// API calls and should not be directly used in SQL statements.
+    /// </summary>
     public string UnescapedName { get; }
 
     protected SqlConnection Connection { get; }
@@ -104,7 +112,7 @@ public abstract class DatabaseObject : IDisposable
             ConstructionState state = new()
             {
                 Connection = Connection,
-                EscapedName = EscapedName,
+                EscapedName = Name,
                 UnescapedName = UnescapedName
             };
             _createObject(state);
@@ -140,7 +148,7 @@ public abstract class DatabaseObject : IDisposable
             ConstructionState state = new()
             {
                 Connection = Connection,
-                EscapedName = EscapedName,
+                EscapedName = Name,
                 UnescapedName = UnescapedName
             };
             _dropObject(state);
@@ -187,7 +195,7 @@ public abstract class DatabaseObject : IDisposable
             ConstructionState state = new()
             {
                 Connection = Connection,
-                EscapedName = EscapedName,
+                EscapedName = Name,
                 UnescapedName = UnescapedName
             };
             _dropObject(state);
