@@ -22,7 +22,7 @@ public sealed class DatabaseUser : DatabaseObject<string>
     /// <param name="database">The name of the database where the user will be created.</param>
     /// <param name="login">The server login which the database user will be associated with.</param>
     public DatabaseUser(SqlConnection connection, string database, ServerLogin login)
-        : base(connection, login.EscapedName, CreateObject, DropObject, extendedState: database)
+        : base(connection, login.Name, CreateObject, DropObject, extendedState: database)
     {
     }
 

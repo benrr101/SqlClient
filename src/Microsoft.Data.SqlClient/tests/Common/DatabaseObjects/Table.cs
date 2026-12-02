@@ -34,7 +34,7 @@ public sealed class Table : DatabaseObject<string>
     {
         using SqlCommand deleteCommand = Connection.CreateCommand();
         deleteCommand.CommandType = CommandType.Text;
-        deleteCommand.CommandText = $"DELETE FROM {EscapedName}";
+        deleteCommand.CommandText = $"DELETE FROM {Name}";
 
         deleteCommand.ExecuteNonQuery();
     }
@@ -46,7 +46,7 @@ public sealed class Table : DatabaseObject<string>
     {
         using SqlCommand truncateCommand = Connection.CreateCommand();
         truncateCommand.CommandType = CommandType.Text;
-        truncateCommand.CommandText = $"TRUNCATE TABLE {EscapedName}";
+        truncateCommand.CommandText = $"TRUNCATE TABLE {Name}";
 
         truncateCommand.ExecuteNonQuery();
     }
