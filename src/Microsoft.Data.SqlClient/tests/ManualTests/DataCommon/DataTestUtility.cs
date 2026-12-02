@@ -21,6 +21,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Azure.Core;
 using Azure.Identity;
+using Microsoft.Data.SqlClient.TestCommon;
 using Microsoft.Data.SqlClient.Tests.Common;
 using Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
 using Microsoft.Data.SqlClient.TestUtilities;
@@ -812,10 +813,10 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         }
 
         public static string GetShortName(string prefix, bool withBracket = true) =>
-            DatabaseObject.GenerateShortName(prefix, withBracket);
+            NameUtilities.GenerateShortName(prefix, withBracket);
 
         public static string GetLongName(string prefix, bool withBracket = true) =>
-            DatabaseObject.GenerateLongName(prefix, withBracket);
+            NameUtilities.GenerateLongName(prefix, withBracket);
 
         public static void CreateTable(SqlConnection sqlConnection, string tableName, string createBody)
         {

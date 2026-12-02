@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Microsoft.Data.SqlClient.TestCommon;
+
 namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
 
 /// <summary>
@@ -36,7 +38,7 @@ public sealed class TemporalTable : DatabaseObject
     /// SYSTEM_VERSIONING option naming the history table is appended automatically.
     /// </param>
     public TemporalTable(SqlConnection connection, string prefix, string historyPrefix, string columns)
-        : this(connection, GenerateLongName(prefix), $"[dbo].{GenerateLongName(historyPrefix)}", columns, NameIsVerbatim.Yes)
+        : this(connection, NameUtilities.GenerateLongName(prefix), $"[dbo].{NameUtilities.GenerateLongName(historyPrefix)}", columns, NameIsVerbatim.Yes)
     {
     }
 

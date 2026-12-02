@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Microsoft.Data.SqlClient.TestCommon;
+
 namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
 
 /// <summary>
@@ -19,7 +21,7 @@ public sealed class Schema : DatabaseObject
     /// <param name="connection">The SQL connection used to interact with the database.</param>
     /// <param name="prefix">The prefix for the schema name.</param>
     public Schema(SqlConnection connection, string prefix)
-        : base(connection, GenerateLongName(prefix), definition: string.Empty)
+        : base(connection, NameUtilities.GenerateLongName(prefix), definition: string.Empty)
     {
     }
 

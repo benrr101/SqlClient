@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Microsoft.Data.SqlClient.TestCommon;
+
 namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
 
 /// <summary>
@@ -21,7 +23,7 @@ public sealed class StoredProcedure : DatabaseObject
     /// <param name="prefix">The stored procedure name. Can begin with '#' or '##' to indicate a temporary procedure.</param>
     /// <param name="definition">The SQL definition of the stored procedure.</param>
     public StoredProcedure(SqlConnection connection, string prefix, string definition)
-        : base(connection, GenerateLongName(prefix), definition)
+        : base(connection, NameUtilities.GenerateLongName(prefix), definition)
     {
     }
 

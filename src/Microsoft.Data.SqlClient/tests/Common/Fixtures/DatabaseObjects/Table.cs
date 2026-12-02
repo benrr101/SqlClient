@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Microsoft.Data.SqlClient.TestCommon;
+
 namespace Microsoft.Data.SqlClient.Tests.Common.Fixtures.DatabaseObjects;
 
 /// <summary>
@@ -21,7 +23,7 @@ public sealed class Table : DatabaseObject
     /// <param name="prefix">The prefix for the table name. Can begin with '#' or '##' to indicate a temporary table.</param>
     /// <param name="definition">The SQL definition describing the structure of the table, including columns and data types.</param>
     public Table(SqlConnection connection, string prefix, string definition)
-        : base(connection, GenerateLongName(prefix), definition)
+        : base(connection, NameUtilities.GenerateLongName(prefix), definition)
     {
     }
 
