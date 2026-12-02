@@ -812,12 +812,6 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 ipAddresses.Exists(ip => ip.AddressFamily == AddressFamily.InterNetworkV6);
         }
 
-        public static string GetShortName(string prefix, bool withBracket = true) =>
-            NameUtilities.GenerateShortName(prefix, withBracket);
-
-        public static string GetLongName(string prefix, bool withBracket = true) =>
-            NameUtilities.GenerateLongName(prefix, withBracket);
-
         public static void CreateTable(SqlConnection sqlConnection, string tableName, string createBody)
         {
             DropTable(sqlConnection, tableName);
