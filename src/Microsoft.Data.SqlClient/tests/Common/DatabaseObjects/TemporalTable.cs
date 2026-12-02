@@ -17,7 +17,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// effect, so it is <see cref="Table.AdoptExisting">adopted</see> rather than created: this type
 /// owns it and drops it, but never issues a CREATE for it.
 /// </remarks>
-public sealed class TemporalTable : DatabaseObject
+public sealed class TemporalTable : DatabaseObject<string>
 {
     /// <summary>
     /// Initializes a new system-versioned table and adopts the history table created alongside it.
@@ -46,6 +46,13 @@ public sealed class TemporalTable : DatabaseObject
         HistoryTable = Table.AdoptExisting(connection, historyName);
     }
 
+    public TemporalTable(SqlConnection connection, string prefix, string definition)
+        : base(connection, GenerateLongName(prefix), state: definition)
+    {
+    }
+
+    private string Definition => State;
+
     /// <summary>
     /// The history table backing this temporal table. Dropped along with it.
     /// </summary>
@@ -70,21 +77,30 @@ public sealed class TemporalTable : DatabaseObject
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in ALTER/DROP TABLE is already bracket-quoted by GenerateLongName.
         //
-        //   Ordering is load-bearing: SYSTEM_VERSIONING must be switched off before the period can
+        //   Ordering is important: SYSTEM_VERSIONING must be switched off before the period can
         //   be dropped, and the period before the table itself.
-        using (SqlCommand dropCommand = Connection.CreateCommand())
+        using (SqlCommand dropTemporalCmd = Connection.CreateCommand())
         {
-            dropCommand.CommandType = CommandType.Text;
-            dropCommand.CommandText =
+            dropTemporalCmd.CommandType = CommandType.Text;
+            dropTemporalCmd.CommandText =
                 $"IF (OBJECT_ID(@name) IS NOT NULL) " +
                 $"BEGIN" +
                 $"  ALTER TABLE {Name} SET (SYSTEM_VERSIONING = OFF);" +
                 $"  ALTER TABLE {Name} DROP PERIOD FOR SYSTEM_TIME;" +
                 $"  DROP TABLE {Name}; " +
                 $"END";
-            dropCommand.Parameters.AddWithValue("@name", Name);
+            dropTemporalCmd.Parameters.AddWithValue("@name", Name);
 
-            dropCommand.ExecuteNonQuery();
+            dropTemporalCmd.ExecuteNonQuery();
+        }
+
+        // On successful deletion of the temporal table, the history table must be deleted as well
+        using (SqlCommand dropHistoryCmd = Connection.CreateCommand())
+        {
+            dropHistoryCmd.CommandType = CommandType.Text;
+            dropHistoryCmd.CommandText =
+                $"IF (OBJECT_ID(@name) IS NOT NULL) " +
+                $"DROP TABLE ${}";
         }
 
         // Only reachable once versioning is off, which is what turns the history table back into an

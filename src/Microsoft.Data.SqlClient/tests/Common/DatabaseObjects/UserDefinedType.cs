@@ -23,20 +23,25 @@ public sealed class UserDefinedType : DatabaseObject<string>
     /// <param name="namePrefix">The type name.</param>
     /// <param name="definition">The SQL definition of the type.</param>
     public UserDefinedType(SqlConnection connection, string namePrefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), definition)
+        : base(
+            connection,
+            NameUtilities.GenerateLongName(namePrefix),
+            CreateObject,
+            DropObject,
+            extendedState: definition)
     {
     }
 
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState baseState, string udtDefinition)
     {
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE TYPE [dbo].{EscapedName} AS {State}";
+        createCommand.CommandText = $"CREATE TYPE [dbo].{baseState.EscapedName} AS {udtDefinition}";
 
         createCommand.ExecuteNonQuery();
     }
 
-    protected override void DropObject()
+    private static void DropObject(ConstructionState baseState, string _)
     {
         // NOTE: User-defined types live in sys.types, not sys.objects, so OBJECT_ID() always
         //   returns NULL for them. Using it here silently skipped every drop and leaked the type
@@ -45,12 +50,12 @@ public sealed class UserDefinedType : DatabaseObject<string>
         //   a string literal, because it embeds Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP TYPE is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (TYPE_ID(@typeName) IS NOT NULL) " +
-            $"DROP TYPE {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@typeName", UnescapedName);
+            $"DROP TYPE {baseState.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@typeName", baseState.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

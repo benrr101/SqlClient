@@ -21,36 +21,36 @@ public sealed class Schema : DatabaseObject
     /// <param name="connection">The SQL connection used to interact with the database.</param>
     /// <param name="namePrefix">The prefix for the schema name.</param>
     public Schema(SqlConnection connection, string namePrefix)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix))
+        : base(connection, NameUtilities.GenerateLongName(namePrefix), CreateObject, DropObject)
     {
     }
 
     /// <inheritdoc/>
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState state)
     {
         // NOTE: CREATE SCHEMA must be the first statement in its batch, so it cannot be guarded
         //   by an IF the way the other objects are. The base class drops before creating, which
         //   covers the (vanishingly unlikely) case of a name collision.
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = state.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = "CREATE SCHEMA {EscapedName}";
+        createCommand.CommandText = "CREATE SCHEMA {state.EscapedName}";
 
         createCommand.ExecuteNonQuery();
     }
 
     /// <inheritdoc/>
-    protected override void DropObject()
+    private static void DropObject(ConstructionState state)
     {
         // NOTE: The name is passed to SCHEMA_ID() as a parameter rather than being interpolated
         //   into a string literal, because it may embed Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP SCHEMA is already bracket-quoted.
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = state.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (SCHEMA_ID(@name) IS NOT NULL) " +
-            $"DROP SCHEMA {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
+            $"DROP SCHEMA {state.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", state.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }

@@ -10,7 +10,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// <summary>
 /// A transient server login, created at the start of its scope and dropped when disposed.
 /// </summary>
-public sealed class ServerLogin : DatabaseObject<ServerLogin.ConstructionState>
+public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedState>
 {
     /// <summary>
     /// Initializes a new instance of the ServerLogin class using the specified SQL connection, login name prefix, and default database.
@@ -23,18 +23,20 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ConstructionState>
         : base(
             connection,
             NameUtilities.GenerateLongName(namePrefix),
-            new ConstructionState(defaultDatabase, GeneratePassword()))
+            CreateObject,
+            DropObject,
+            new ExtendedState(defaultDatabase, GeneratePassword()))
     {
     }
 
     /// <inheritdoc />
-    protected override void CreateObject()
+    private static void CreateObject(ConstructionState baseState, ExtendedState extendedState)
     {
-        using SqlCommand createCommand = Connection.CreateCommand();
+        using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = $"CREATE LOGIN {EscapedName} WITH PASSWORD='{State.Password}'";
+        createCommand.CommandText = $"CREATE LOGIN {baseState.EscapedName} WITH PASSWORD='{extendedState.Password}'";
 
-        if (!string.IsNullOrEmpty(State.DefaultDatabase))
+        if (!string.IsNullOrEmpty(extendedState.DefaultDatabase))
         {
             createCommand.CommandText += ", DEFAULT_DATABASE=[{defaultDatabase}]";
         }
@@ -43,18 +45,18 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ConstructionState>
     }
 
     /// <inheritdoc />
-    protected override void DropObject()
+    private static void DropObject(ConstructionState baseState, ExtendedState _)
     {
         // NOTE: The name is passed to SUSER_ID() as a parameter rather than being interpolated into
         //   a string literal, because it embeds Environment.UserName/MachineName (see
         //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
         //   The identifier in DROP LOGIN is already bracket-quoted by GenerateLongName.
-        using SqlCommand dropCommand = Connection.CreateCommand();
+        using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF SUSER_ID(@name) IS NOT NULL " +
-            $"DROP LOGIN {EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", UnescapedName);
+            $"DROP LOGIN {baseState.EscapedName}";
+        dropCommand.Parameters.AddWithValue("@name", baseState.UnescapedName);
 
         dropCommand.ExecuteNonQuery();
     }
@@ -108,9 +110,9 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ConstructionState>
         }
     }
 
-    public class ConstructionState
+    public class ExtendedState
     {
-        public ConstructionState(string? defaultDatabase, string password)
+        public ExtendedState(string? defaultDatabase, string password)
         {
             DefaultDatabase = defaultDatabase;
             Password = password;
