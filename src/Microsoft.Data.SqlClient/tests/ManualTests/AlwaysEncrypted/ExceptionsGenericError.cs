@@ -152,7 +152,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests.AlwaysEncrypted
                 SqlConnection conn = CertificateUtility.GetOpenConnection(false, new SqlConnectionStringBuilder(connectionStr));
                 _connections.Add(conn);
 
-                _databaseObjects.Add(Table.WithName(conn, encryptedTableName, "(c1 int)"));
+                _databaseObjects.Add(new Table(conn, encryptedTableName, "(c1 int)"));
 
                 using (SqlCommand cmdInsert = new SqlCommand($"insert into {encryptedTableName} values(1)", conn))
                 {
@@ -160,8 +160,10 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests.AlwaysEncrypted
                     cmdInsert.ExecuteNonQuery();
                 }
 
-                _databaseObjects.Add(StoredProcedure.WithName(
-                    conn, encryptedProcedureName, $"(@c1 int) as insert into {encryptedTableName} values (@c1)"));
+                _databaseObjects.Add(new StoredProcedure(
+                    conn,
+                    encryptedProcedureName,
+                    $"(@c1 int) as insert into {encryptedTableName} values (@c1)"));
             }
         }
 

@@ -36,8 +36,8 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
                 // The table is not currently created inside the schema, but it is declared second so
                 // that it is dropped first regardless: a schema cannot be dropped while it still
                 // contains objects.
-                using Schema schema = Schema.WithName(dstConn, dstschema);
-                using Table table = Table.WithName(dstConn, dstTable, "(orderid int, customerid nchar(5))");
+                using Schema schema = new(dstConn, dstschema);
+                using Table table = new(dstConn, dstTable, "(orderid int, customerid nchar(5))");
 
                 using (SqlConnection srcConn = new SqlConnection(srcConstr))
                 using (SqlCommand srcCmd = new SqlCommand("select top 2 orderid, customerid from orders", srcConn))
