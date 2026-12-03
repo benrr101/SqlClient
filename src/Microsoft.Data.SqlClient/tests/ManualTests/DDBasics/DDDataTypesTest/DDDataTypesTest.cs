@@ -6,6 +6,7 @@ using System;
 using System.Data;
 using System.Data.SqlTypes;
 using System.Xml;
+using Microsoft.Data.SqlClient.TestCommon;
 using Xunit;
 
 namespace Microsoft.Data.SqlClient.ManualTesting.Tests
@@ -63,7 +64,10 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                             xr = sx.CreateReader();
                             xr.Read();
 
-                            DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue++], xr.ReadOuterXml(), "FAILED: Did not receive expected data");
+                            AssertUtilities.Equals(
+                                expectedValues[currentValue++],
+                                xr.ReadOuterXml(),
+                                "FAILED: Did not receive expected data");
                         }
                     }
                 }
@@ -170,15 +174,25 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                             Assert.True(currentValue < expectedValues.Length, "ERROR: Received more values than expected");
 
                             char[] stringResult = reader.GetSqlChars(0).Value;
-                            DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue][0], new string(stringResult, 0, stringResult.Length), "FAILED: Did not receive expected data");
+                            AssertUtilities.Equals(
+                                expectedValues[currentValue][0],
+                                new string(stringResult, 0, stringResult.Length),
+                                "FAILED: Did not receive expected data");
+
                             stringResult = reader.GetSqlChars(1).Value;
-                            DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue][1], new string(stringResult, 0, stringResult.Length), "FAILED: Did not receive expected data");
+                            AssertUtilities.Equals(
+                                expectedValues[currentValue][1],
+                                new string(stringResult, 0, stringResult.Length),
+                                "FAILED: Did not receive expected data");
 
                             byte[] bb = reader.GetSqlBytes(2).Value;
                             char[] cc = new char[bb.Length * 2];
                             ConvertBinaryToChar(bb, cc);
 
-                            DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue][2], new string(cc, 0, cc.Length), "FAILED: Did not receive expected data");
+                            AssertUtilities.Equals(
+                                expectedValues[currentValue][2],
+                                new string(cc, 0, cc.Length),
+                                "FAILED: Did not receive expected data");
                             currentValue++;
                         }
                     }
