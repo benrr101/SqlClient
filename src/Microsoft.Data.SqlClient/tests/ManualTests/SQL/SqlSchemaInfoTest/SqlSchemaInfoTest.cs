@@ -166,26 +166,18 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             {
                 string identifier = "TestIdentifier";
                 string quotedIdentifier = commandBuilder.QuoteIdentifier(identifier);
-                AssertUtilities.Equals(
-                    "[TestIdentifier]", quotedIdentifier,
-                    "Unexpected QuotedIdentifier string.");
+                Assert.Equal("[TestIdentifier]", quotedIdentifier);
 
                 string unquotedIdentifier = commandBuilder.UnquoteIdentifier(quotedIdentifier);
-                AssertUtilities.Equals(
-                    "TestIdentifier", unquotedIdentifier,
-                    "Unexpected UnquotedIdentifier string.");
+                Assert.Equal("TestIdentifier", unquotedIdentifier);
 
                 identifier = "identifier]withclosesquarebracket";
                 quotedIdentifier = commandBuilder.QuoteIdentifier(identifier);
-                AssertUtilities.Equals(
-                    "[identifier]]withclosesquarebracket]", quotedIdentifier,
-                    "Unexpected QuotedIdentifier string.");
+                Assert.Equal("[identifier]]withclosesquarebracket]", quotedIdentifier);
 
                 unquotedIdentifier = null;
                 unquotedIdentifier = commandBuilder.UnquoteIdentifier(quotedIdentifier);
-                AssertUtilities.Equals(
-                    "identifier]withclosesquarebracket", unquotedIdentifier,
-                    "Unexpected UnquotedIdentifier string.");
+                Assert.Equal("identifier]withclosesquarebracket", unquotedIdentifier);
             }
         }
 
@@ -202,9 +194,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 PropertyDescriptor descriptor = properties["InitialCatalog"];
                 DescriptorContext descriptorContext = new DescriptorContext(descriptor, builder);
 
-                AssertUtilities.Equals(
-                    "SqlInitialCatalogConverter", descriptor.Converter.GetType().Name,
-                    "Unexpected TypeConverter type.");
+                Assert.Equal("SqlInitialCatalogConverter", descriptor.Converter.GetType().Name);
 
                 Assert.True(descriptor.Converter.GetStandardValuesSupported(descriptorContext));
                 Assert.False(descriptor.Converter.GetStandardValuesExclusive());

@@ -77,33 +77,36 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             adapter.Fill(employeesSet, "Employees");
 
             AssertUtilities.Equals(1, employeesSet.Tables.Count, "Unexpected tables count after fill.");
-            AssertUtilities.Equals("Employees", employeesSet.Tables[0].TableName, "Unexpected table name.");
+            Assert.Equal("Employees", employeesSet.Tables[0].TableName);
 
-            AssertUtilities.Equals(9, employeesSet.Tables["Employees"].Columns.Count, "Unexpected columns count.");
+            Assert.Equal(9, employeesSet.Tables["Employees"].Columns.Count);
             employeesSet.Tables["Employees"].Columns.Remove("LastName");
             employeesSet.Tables["Employees"].Columns.Remove("FirstName");
             employeesSet.Tables["Employees"].Columns.Remove("Title");
-            AssertUtilities.Equals(6, employeesSet.Tables["Employees"].Columns.Count, "Unexpected columns count after column removal.");
+            AssertUtilities.Equals(
+                6,
+                employeesSet.Tables["Employees"].Columns.Count,
+                "Unexpected columns count after column removal.");
 
             DataSet dataSet = new();
             adapter.Fill(dataSet);
-            AssertUtilities.Equals(1, dataSet.Tables.Count, "Unexpected tables count after fill.");
-            AssertUtilities.Equals(9, dataSet.Tables[0].Columns.Count, "Unexpected column after fill.");
+            Assert.Single(dataSet.Tables);
+            Assert.Equal(9, dataSet.Tables[0].Columns.Count);
 
             DataSet dataSet2 = new();
             adapter.Fill(dataSet2, 0, 2, "Employees");
-            AssertUtilities.Equals(1, dataSet2.Tables.Count, "Unexpected tables count after fill.");
-            AssertUtilities.Equals(2, dataSet2.Tables[0].Rows.Count, "Unexpected row count after fill.");
-            AssertUtilities.Equals(9, dataSet2.Tables[0].Columns.Count, "Unexpected column after fill.");
+            Assert.Single(dataSet2.Tables);
+            Assert.Equal(2, dataSet2.Tables[0].Rows.Count);
+            Assert.Equal(9, dataSet2.Tables[0].Columns.Count);
 
             DataTable table = new();
             adapter.Fill(table);
-            AssertUtilities.Equals(9, table.Columns.Count, "Unexpected columns count.");
+            Assert.Equal(9, table.Columns.Count);
 
             DataTable table2 = new();
             adapter.Fill(0, 2, table2);
-            AssertUtilities.Equals(9, table2.Columns.Count, "Unexpected columns count.");
-            AssertUtilities.Equals(2, table2.Rows.Count, "Unexpected rows count.");
+            Assert.Equal(9, table2.Columns.Count);
+            Assert.Equal(2, table2.Rows.Count);
         }
 
         // TODO Synapse: Remove Northwind dependency by creating required tables in setup.
@@ -196,20 +199,20 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 int i = 0;
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    AssertUtilities.Equals(3, reader.FieldCount, "Unexpected FieldCount.");
+                    Assert.Equal(3, reader.FieldCount);
 
                     while (reader.Read())
                     {
                         i++;
                     }
                 }
-                AssertUtilities.Equals(3, i, "Unexpected read count.");
+                Assert.Equal(3, i);
 
                 cmd.CommandText = "select * from orders where orderid < @p1";
                 cmd.Parameters.AddWithValue("@p1", 10250);
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    AssertUtilities.Equals(14, reader.FieldCount, "Unexpected FieldCount.");
+                    Assert.Equal(14, reader.FieldCount);
 
                     i = 0;
                     while (reader.Read())
@@ -217,12 +220,12 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         i++;
                     }
                 }
-                AssertUtilities.Equals(2, i, "Unexpected read count.");
+                Assert.Equal(2, i);
 
                 cmd.Parameters["@p1"].Value = 10249;
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    AssertUtilities.Equals(14, reader.FieldCount, "Unexpected FieldCount.");
+                    Assert.Equal(14, reader.FieldCount);
 
                     i = 0;
                     while (reader.Read())
@@ -230,7 +233,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         i++;
                     }
                 }
-                AssertUtilities.Equals(1, i, "Unexpected read count.");
+                Assert.Equal(1, i);
             }
         }
 
@@ -510,8 +513,9 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                 break;
                             case SqlDbType.UniqueIdentifier:
                                 AssertUtilities.Equals(
-                                    _c_guid_val, (Guid)param.Value,
-                                    $"FAILED: {procName}, UniqueIdentifier parameter");
+                                    _c_guid_val,
+                                    (Guid)param.Value,
+                                    $"{procName}, UniqueIdentifier parameter");
                                 break;
                             case SqlDbType.DateTime:
                                 Assert.True(0 == DateTime.Compare((DateTime)param.Value, _c_datetime_val), "FAILED: " + procName + ", DateTime parameter");
@@ -531,7 +535,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                 break;
                             default:
                                 string actualValue = param.ParameterName + " : " + DBConvertToString(cmd.Parameters[i].Value);
-                                AssertUtilities.Equals(actualValue, expectedStringValues[i], "Unexpected parameter value.");
+                                Assert.Equal(expectedStringValues[i], actualValue);
                                 break;
                         }
                     }
@@ -960,15 +964,15 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     p1.Value = Convert.DBNull;
                     p2.Value = Convert.DBNull;
                     int rowsAffected = cmdInsert.ExecuteNonQuery();
-                    AssertUtilities.Equals(1, rowsAffected, "Unexpected number of rows inserted.");
+                    Assert.Equal(1, rowsAffected);
 
                     DataSet ds = new DataSet();
                     adapter.SelectCommand = cmdSelect;
                     adapter.Fill(ds, "goofy");
                     // should have 1 row in table (with two null entries)
-                    AssertUtilities.Equals(1, ds.Tables[0].Rows.Count, "Unexpected rows count.");
-                    AssertUtilities.Equals(DBNull.Value, ds.Tables[0].Rows[0][0], "Unexpected value.");
-                    AssertUtilities.Equals(DBNull.Value, ds.Tables[0].Rows[0][1], "Unexpected value.");
+                    Assert.Equal(1, ds.Tables[0].Rows.Count);
+                    Assert.Equal(DBNull.Value, ds.Tables[0].Rows[0][0]);
+                    Assert.Equal(DBNull.Value, ds.Tables[0].Rows[0][1]);
                 }
                 finally
                 {
@@ -1363,9 +1367,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     {
                         using (SqlCommand cmd = commandBuilder.GetInsertCommand())
                         {
-                            AssertUtilities.Equals(
-                                "INSERT INTO [#t] ([sText]) VALUES (@p1)", cmd.CommandText,
-                                "Unexpected insert command.");
+                            Assert.Equal("INSERT INTO [#t] ([sText]) VALUES (@p1)", cmd.CommandText);
                         }
                     }
 
@@ -1386,12 +1388,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         };
                         foreach (DataColumn dataColumn in dataTable.Columns)
                         {
-                            AssertUtilities.Equals(
-                                dataColumn.AutoIncrement, expAutoIncrement[dataColumn.ColumnName],
-                                "Unexpected AutoIncrement metadata.");
-                            AssertUtilities.Equals(
-                                dataColumn.ReadOnly, expReadOnly[dataColumn.ColumnName],
-                                "Unexpected ReadOnly metadata.");
+                            Assert.Equal(expAutoIncrement[dataColumn.ColumnName], dataColumn.AutoIncrement);
+                            Assert.Equal(expReadOnly[dataColumn.ColumnName], dataColumn.ReadOnly);
                         }
                     }
                 }
@@ -1478,16 +1476,16 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
             actualResults = builder.ToString();
 
-            AssertUtilities.Equals(expectedResults, actualResults, "Unexpected Parameter results.");
+            Assert.Equal(expectedResults, actualResults);
         }
 
         private bool ByteArraysEqual(byte[] expectedBytes, byte[] actualBytes)
         {
-            AssertUtilities.Equals(expectedBytes.Length, actualBytes.Length, "Unexpected array length.");
+            Assert.Equal(expectedBytes.Length, actualBytes.Length);
 
             for (int i = 0; i < expectedBytes.Length; i++)
             {
-                AssertUtilities.Equals(expectedBytes[i], actualBytes[i], "Unexpected byte value.");
+                Assert.Equal(expectedBytes[i], actualBytes[i]);
             }
 
             return true;
@@ -1555,10 +1553,10 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
         private void VerifyFillSchemaResult(DataTable[] tables, string[] expectedTableNames)
         {
-            AssertUtilities.Equals(expectedTableNames.Length, tables.Length, "Unequal number of tables.");
+            Assert.Equal(expectedTableNames.Length, tables.Length);
             for (int i = 0; i < tables.Length; i++)
             {
-                AssertUtilities.Equals(expectedTableNames[i], tables[i].TableName, "Unexpected DataTable TableName.");
+                Assert.Equal(expectedTableNames[i], tables[i].TableName);
             }
         }
 
@@ -1618,13 +1616,13 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         {
             // make sure that we always get a cloned command back (which means that it should always have the badapple parameter!)
             e.Command = (SqlCommand)((ICloneable)e.Command).Clone();
-            AssertUtilities.Equals("sp_insert", e.Command.CommandText.Substring(0, 9), "Unexpected command name.");
+            Assert.Equal("sp_insert", e.Command.CommandText.Substring(0, 9));
             e.Command.Parameters.RemoveAt("@badapple");
         }
 
         private void RowUpdated_UpdateRefreshTest(object sender, SqlRowUpdatedEventArgs e)
         {
-            AssertUtilities.Equals("sp_insert", e.Command.CommandText.Substring(0, 9), "Unexpected command name.");
+            Assert.Equal("sp_insert", e.Command.CommandText.Substring(0, 9));
         }
 
         private void VerifyUpdateRow(SqlDataAdapter sa, DataSet ds, int cRows, string table)

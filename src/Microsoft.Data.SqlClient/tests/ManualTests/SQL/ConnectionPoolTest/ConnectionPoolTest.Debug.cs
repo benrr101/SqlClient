@@ -8,7 +8,6 @@ using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.SqlClient.TestCommon;
 using Xunit;
 using static Microsoft.Data.SqlClient.ManualTesting.Tests.ConnectionPoolTest;
 
@@ -115,7 +114,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
                 using SqlCommand command = new("SELECT 5;", connection);
 
-                AssertUtilities.Equals(5, command.ExecuteScalar(), "Incorrect scalar result.");
+                Assert.Equal(5, command.ExecuteScalar());
 
                 wrapper.KillConnection();
             }
@@ -126,7 +125,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 Assert.False(wrapper.IsInternalConnectionOf(connection2), "New connection has internal connection that was just killed");
                 using SqlCommand command = new("SELECT 5;", connection2);
 
-                AssertUtilities.Equals(5, command.ExecuteScalar(), "Incorrect scalar result.");
+                Assert.Equal(5, command.ExecuteScalar());
             }
         }
 

@@ -47,7 +47,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    AssertUtilities.Equals(new Point(250, 250).ToString(), p.Value.ToString(), "Unexpected Point value.");
+                    Assert.Equal(new Point(250, 250).ToString(), p.Value.ToString());
                 }
             }
         }
@@ -172,7 +172,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     pName.Value = "john";
                     cmd.ExecuteNonQuery();
 
-                    AssertUtilities.Equals(Address.Null.ToString(), p.Value.ToString(), "Unexpected parameter value.");
+                    Assert.Equal(Address.Null.ToString(), p.Value.ToString());
                 }
                 finally
                 {
@@ -262,8 +262,11 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     pName.Value = "newcity";
 
                     cmd.ExecuteNonQuery();
-                    AssertUtilities.Equals("141.42135623731", ((Point)p.Value).Distance().ToString(), "Unexpected distance value.");
-                    AssertUtilities.Equals("141.42135623731", ((Point)p.Value).Distance().ToString(), "Unexpected distance value after reading out param again.");
+                    Assert.Equal("141.42135623731", ((Point)p.Value).Distance().ToString());
+                    AssertUtilities.Equals(
+                        "141.42135623731",
+                        ((Point)p.Value).Distance().ToString(),
+                        "Unexpected distance value after reading out param again.");
 
                     cmd.Parameters.Clear();
                     cmd.CommandType = CommandType.Text;
@@ -271,10 +274,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
                         string expectedValue = "   newcity, p.X = 100, p.Y = 100, p.Distance() = 141.42135623731" + Environment.NewLine;
-                        AssertUtilities.Equals(
-                            expectedValue,
-                            UdtTestHelpers.DumpReaderString(reader, false),
-                            "Unexpected reader dump string.");
+                        Assert.Equal(expectedValue, UdtTestHelpers.DumpReaderString(reader, false));
                     }
                 }
                 finally
@@ -297,8 +297,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 {
                     reader.Read();
 
-                    AssertUtilities.Equals("beaverton", reader.GetValue(0), "Unexpected reader value.");
-                    AssertUtilities.Equals("14.8660687473185", ((Point)reader.GetValue(1)).Distance().ToString(), "Unexpected distance value.");
+                    Assert.Equal("beaverton", reader.GetValue(0));
+                    Assert.Equal("14.8660687473185", ((Point)reader.GetValue(1)).Distance().ToString());
 
                     reader.Read();
 
@@ -325,8 +325,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 DataSet ds = new DataSet("newset");
 
                 adapter.Fill(ds);
-                AssertUtilities.Equals(1, ds.Tables.Count, "Unexpected Tables count.");
-                AssertUtilities.Equals(typeof(Point), ds.Tables[0].Columns[1].DataType, "Unexpected DataType.");
+                Assert.Single(ds.Tables);
+                Assert.Equal(typeof(Point), ds.Tables[0].Columns[1].DataType);
             }
         }
 
@@ -357,9 +357,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    AssertUtilities.Equals(
-                        expectedReaderValues, UdtTestHelpers.DumpReaderString(reader),
-                        "Unexpected reader values.");
+                    Assert.Equal(expectedReaderValues, UdtTestHelpers.DumpReaderString(reader));
                 }
             }
         }
@@ -385,7 +383,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     {
                         builder.Append($"{reader.GetName(i)} ({reader.GetDataTypeName(i)});");
                     }
-                    AssertUtilities.Equals(expectedReaderValues, builder.ToString(), "Unexpected reader values.");
+                    Assert.Equal(expectedReaderValues, builder.ToString());
 
                     string expectedLineValues =
                         "1, IsNull = False, Length = 2.82842712474619" + Environment.NewLine +
@@ -414,7 +412,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         builder.Append("Length = " + length);
                         builder.AppendLine();
                     }
-                    AssertUtilities.Equals(expectedLineValues, builder.ToString(), "Unexpected Line values.");
+                    Assert.Equal(expectedLineValues, builder.ToString());
                 }
             }
         }
@@ -445,9 +443,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         "  new york, p.X =  20, p.Y =  20, p.Distance() = 25" + Environment.NewLine +
                         "     yukon, p.X =  20, p.Y =  20, p.Distance() = 32.0156211871642" + Environment.NewLine;
 
-                    AssertUtilities.Equals(
-                        expectedReaderValues, UdtTestHelpers.DumpReaderString(reader),
-                        "Unexpected reader values.");
+                    Assert.Equal(expectedReaderValues, UdtTestHelpers.DumpReaderString(reader));
                 }
             }
         }
@@ -477,9 +473,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         "         7, Center = 11,23" + Environment.NewLine +
                         "         8, Center = 444,245" + Environment.NewLine;
 
-                    AssertUtilities.Equals(
-                        expectedReaderValues, UdtTestHelpers.DumpReaderString(reader),
-                        "Unexpected reader values.");
+                    Assert.Equal(expectedReaderValues, UdtTestHelpers.DumpReaderString(reader));
                 }
             }
         }
@@ -515,7 +509,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
                         builder.AppendLine();
                     }
-                    AssertUtilities.Equals(expectedSchemaTableValues, builder.ToString(), "Unexpected DataTable values from GetSchemaTable.");
+                    Assert.Equal(expectedSchemaTableValues, builder.ToString());
 
                     string expectedReaderValues =
                         "ids1" + Environment.NewLine +
@@ -543,7 +537,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                             builder.AppendLine();
                         }
                     }
-                    AssertUtilities.Equals(expectedReaderValues, builder.ToString(), "Unexpected Reader values.");
+                    Assert.Equal(expectedReaderValues, builder.ToString());
                 }
             }
         }
