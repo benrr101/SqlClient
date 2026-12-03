@@ -416,9 +416,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                     string expectedVal = expectedResults[numBatches][valuesChecked];
                                     string actualVal = values[col].ToString();
 
-                                    AssertUtilities.Equals(
-                                        expectedVal, actualVal,
-                                        "FAILED: Received a different value than expected.");
+                                    Assert.Equal(expectedVal, actualVal);
                                 }
                             }
                             numBatches++;
@@ -490,7 +488,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     v = rdr.GetValue(13);
                     s = v is DBNull ? null : (string)v;
 
-                    AssertUtilities.Equals("France", s, "FAILED: Received incorrect last value.");
+                    AssertUtilities.Equals("France", s, "Received incorrect last value.");
                 }
             }
         }
@@ -530,7 +528,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     s = rdr.GetString(12); //ShipPostalCode;
                     s = rdr.GetString(13); //ShipCountry;
 
-                    AssertUtilities.Equals("France", s, "FAILED: Received incorrect last value.");
+                    AssertUtilities.Equals("France", s, "Received incorrect last value.");
                 }
             }
         }
@@ -646,8 +644,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         string actualSecondString = new string(data, 0, (int)charsRead);
 
                         // Validate data
-                        AssertUtilities.Equals(expectedFirstString, actualFirstString, "FAILED: First string did not match");
-                        AssertUtilities.Equals(expectedSecondString, actualSecondString, "FAILED: Second string did not match");
+                        Assert.Equal(expectedFirstString, actualFirstString);
+                        Assert.Equal(expectedSecondString, actualSecondString);
                     }
                 }
             }
@@ -683,7 +681,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     s = rdr.GetSqlString(11); //ShipRegion;
                     s = rdr.GetSqlString(12); //ShipPostalCode;
                     s = rdr.GetSqlString(13); //ShipCountry;
-                    AssertUtilities.Equals("France", s.ToString(), "FAILED: Received incorrect last value.");
+                    AssertUtilities.Equals("France", s.ToString(), "Received incorrect last value.");
                 }
             }
         }
@@ -710,7 +708,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         VerifyData(reader, buffer);
                         cRecords++;
                     }
-                    AssertUtilities.Equals(5, cRecords, "FAILED: Received incorrect number of records");
+                    Assert.Equal(5, cRecords);
                 }
             }
         }
@@ -735,18 +733,18 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         cmdDefault.CommandText = "select * from " + tempTable;
                         using (SqlDataReader reader = cmdDefault.ExecuteReader())
                         {
-                            AssertUtilities.Equals("timestamp", reader.GetDataTypeName(1), "FAILED: Data value did not have correct type");
+                            Assert.Equal("timestamp", reader.GetDataTypeName(1));
                             reader.Read();
 
                             object o = reader[1];
 
                             // timestamps are really 8-byte binary
                             byte[] b = (byte[])o;
-                            AssertUtilities.Equals(8, b.Length, "FAILED: Retrieved byte array had incorrect length");
+                            AssertUtilities.Equals(8, b.Length, "Retrieved byte array had incorrect length");
 
                             SqlBinary sqlBin = reader.GetSqlBinary(1);
                             b = sqlBin.Value;
-                            AssertUtilities.Equals(8, b.Length, "FAILED: Retrieved SqlBinary value had incorrect length");
+                            AssertUtilities.Equals(8, b.Length, "Retrieved SqlBinary value had incorrect length");
                         }
                     }
                     finally
@@ -880,9 +878,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             Assert.True(i < expectedResults.Length, "ERROR: Received more XML results than expected");
 
                             string actualResult = xr.ReadOuterXml();
-                            AssertUtilities.Equals(
-                                expectedResults[i], actualResult,
-                                "FAILED: Actual XML results differed from expected value.");
+                            Assert.Equal(expectedResults[i], actualResult);
                         }
                     }
 
@@ -1023,7 +1019,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    Assert.Equal(expectedTotal, cbTotal);
 
                     // Simple GetFieldValue<T>
                     cbTotal = 0;
@@ -1038,7 +1034,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    Assert.Equal(expectedTotal, cbTotal);
 
                     // Simple GetFieldValueAsync<T>
                     cbTotal = 0;
@@ -1053,7 +1049,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    Assert.Equal(expectedTotal, cbTotal);
 
                     // test sequential access reading everything
                     cbTotal = 0;
@@ -1077,7 +1073,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    Assert.Equal(expectedTotal, cbTotal);
                 }
 
                 // Test IsDBNull
@@ -1114,9 +1110,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         {
                             i = reader.GetOrdinal("City");
                             o = reader.GetValue(i);
-                            AssertUtilities.Equals(
-                                expectedCities[currentCity], o.ToString(),
-                                "FAILED: Received unexpected city value.");
+                            Assert.Equal(expectedCities[currentCity], o.ToString());
 
                             i = reader.GetOrdinal("photo");
                             cb = reader.GetBytes(i, 13, data, 0, 13);
@@ -1125,15 +1119,11 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             {
                                 byteBuilder.Append(data[j].ToString("x2") + " ");
                             }
-                            AssertUtilities.Equals(
-                                expectedPhotoBytes, byteBuilder.ToString(),
-                                "FAILED: Photo byte array did not contain correct values");
+                            Assert.Equal(expectedPhotoBytes, byteBuilder.ToString());
 
                             i = reader.GetOrdinal("notes");
                             cb = reader.GetChars(i, 0, chars, 0, 15);
-                            AssertUtilities.Equals(
-                                expectedNotes[currentNote], new string(chars, 0, 15),
-                                "FAILED: Received unexpected city value.");
+                            Assert.Equal(expectedNotes[currentNote], new string(chars, 0, 15));
 
                             currentCity++;
                             currentNote++;
@@ -1149,9 +1139,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         long actualLength = reader.GetBytes(i, 0, null, 0, 0);
                         cb = reader.GetBytes(i, 0, data, 0, 13);
                         sqlbin = reader.GetSqlBinary(i);
-                        AssertUtilities.Equals(
-                            actualLength - 13, (long)sqlbin.Length,
-                            "FAILED: Did not receive expected number of bytes");
+                        Assert.Equal(actualLength - 13, (long)sqlbin.Length);
                     }
 
                     using (reader = cmd.ExecuteReader(CommandBehavior.SequentialAccess))
@@ -1209,7 +1197,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSequentialColumnAccess, columnToTry, sqldata.Length);
 
                         s = reader.GetString(columnToTry);
-                        AssertUtilities.Equals("http://accweb/emmployees/fuller.bmp", s, "FAILED: Did not receive expected string.");
+                        Assert.Equal("http://accweb/emmployees/fuller.bmp", s);
                         AssertUtilities.Throws<InvalidOperationException>(() => reader.GetInt32(columnToTry), errorMessage);
                         AssertUtilities.Throws<InvalidOperationException>(() => reader.GetValue(columnToTry), errorMessage);
                         AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<int>(columnToTry), errorMessage);
@@ -1222,7 +1210,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         i = reader.GetOrdinal("photo");
                         // partially read data (20 bytes from offset 50);
                         cb = reader.GetBytes(i, 50, data, 0, 20);
-                        AssertUtilities.Equals((long)20, cb, "FAILED: Did not receive expected number of bytes");
+                        Assert.Equal((long)20, cb);
                     }
 
                     // close connection while in the middle of a read
@@ -1231,7 +1219,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         reader.Read();
                         i = reader.GetOrdinal("photo");
                         cb = reader.GetBytes(i, 50, data, 0, 1);
-                        AssertUtilities.Equals((long)1, cb, "FAILED: Did not receive expected number of bytes");
+                        Assert.Equal((long)1, cb);
                         conn.Close();
 
                         // now try to read one more byte
@@ -1279,8 +1267,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             SqlDecimal n = reader.GetSqlDecimal(1);
 
                             Assert.True(o is SqlDecimal, "FAILED: Query result was not a SqlDecimal value");
-                            AssertUtilities.Equals("-123456789012345.67890123456789012345678", ((SqlDecimal)o).ToString(), "FAILED: SqlDecimal did not have expected value");
-                            AssertUtilities.Equals("-123456789012345.67890123456789012345678", n.ToString(), "FAILED: SqlDecimal did not have expected value");
+                            Assert.Equal("-123456789012345.67890123456789012345678", ((SqlDecimal)o).ToString());
+                            Assert.Equal("-123456789012345.67890123456789012345678", n.ToString());
 
                             // com+ type coercion should fail
                             // Em
@@ -1370,9 +1358,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     using (reader = cmd.ExecuteReader())
                     {
                         Assert.True(reader.Read(), "FAILED: No results were returned from read()");
-                        AssertUtilities.Equals(2, reader.GetInt32(0), "FAILED: GetInt32(0) result did not match expected value");
-                        AssertUtilities.Equals("Andrew", reader.GetString(1), "FAILED: GetString(1) result did not match expected value");
-                        AssertUtilities.Equals("Fuller", reader.GetString(2), "FAILED: GetString(2) result did not match expected value");
+                        Assert.Equal(2, reader.GetInt32(0));
+                        Assert.Equal("Andrew", reader.GetString(1));
+                        Assert.Equal("Fuller", reader.GetString(2));
                     }
                 }
 
@@ -1387,9 +1375,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     using (reader = cmd.ExecuteReader())
                     {
                         Assert.True(reader.Read(), "FAILED: No results were returned from read()");
-                        AssertUtilities.Equals(2, reader.GetInt32(0), "FAILED: GetInt32(0) result did not match expected value");
-                        AssertUtilities.Equals("Andrew", reader.GetString(1), "FAILED: GetString(1) result did not match expected value");
-                        AssertUtilities.Equals("Fuller", reader.GetString(2), "FAILED: GetString(2) result did not match expected value");
+                        Assert.Equal(2, reader.GetInt32(0));
+                        Assert.Equal("Andrew", reader.GetString(1));
+                        Assert.Equal("Fuller", reader.GetString(2));
                     }
                 }
             }
@@ -1403,7 +1391,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                 using (SqlCommand cmd = new SqlCommand("select * from orders where orderid < 10253", conn))
                 using (SqlDataReader reader = cmd.ExecuteReader(CommandBehavior.CloseConnection))
                 {
-                    AssertUtilities.Equals(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
+                    Assert.Equal(ConnectionState.Open, conn.State);
 
                     while (reader.Read())
                     {
@@ -1414,7 +1402,10 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     }
                 }
 
-                AssertUtilities.Equals(ConnectionState.Closed, conn.State, "FAILED: Connection should be in closed state after reader close");
+                AssertUtilities.Equals(
+                    ConnectionState.Closed,
+                    conn.State,
+                    "Connection should be in closed state after reader close");
             }
         }
 
@@ -1424,7 +1415,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
             using (SqlConnection conn = new SqlConnection(connectionString))
             {
                 conn.Open();
-                AssertUtilities.Equals(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
+                Assert.Equal(ConnectionState.Open, conn.State);
             }
         }
 
@@ -2074,7 +2065,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             int bytesRead = stream.Read(buffer, 0, buffer.Length);
                             for (int j = 0; j < correctBytes.Length; j++)
                             {
-                                AssertUtilities.Equals(correctBytes[j], buffer[j], "FAILED: Bytes do not match");
+                                Assert.Equal(correctBytes[j], buffer[j]);
                             }
                         }
                     }
@@ -2097,7 +2088,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 TextReader textReader = reader.GetTextReader(i);
                                 int charsRead = textReader.Read(buffer, 0, buffer.Length);
                                 string stringRead = new string(buffer, 0, charsRead);
-                                AssertUtilities.Equals(correctStrings[j], stringRead.TrimEnd(), "FAILED: Strings to not match");
+                                Assert.Equal(correctStrings[j], stringRead.TrimEnd());
                             }
                         }
                     }
@@ -2283,8 +2274,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
             for (int i = 0; i < reader.FieldCount; i++)
             {
-                AssertUtilities.Equals(expectedColNames[i], reader.GetName(i), "FAILED: Received incorrect column name in VerifySchema.");
-                AssertUtilities.Equals(expectedColTypeNames[i], reader.GetDataTypeName(i), "FAILED: Received incorrect column type name in VerifySchema.");
+                Assert.Equal(expectedColNames[i], reader.GetName(i));
+                Assert.Equal(expectedColTypeNames[i], reader.GetDataTypeName(i));
             }
         }
 

@@ -20,10 +20,7 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
         private static void OnRowCopied(object sender, SqlRowsCopiedEventArgs e)
         {
             Assert.True(currentRowCopyResult < ExpectedRowCopiedResults.Length, "More row copies than expected!");
-            AssertUtilities.Equals(
-                ExpectedRowCopiedResults[currentRowCopyResult++],
-                e.RowsCopied,
-                "Unexpected Rows Copied count.");
+            Assert.Equal(ExpectedRowCopiedResults[currentRowCopyResult++], e.RowsCopied);
 
             if (e.RowsCopied > 50)
             {

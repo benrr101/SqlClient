@@ -44,7 +44,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                 AssertUtilities.Equals(
                                     expectedOrders[actualOrderCount],
                                     reader1.GetValue(0),
-                                    $"FAILED: Received wrong value in order query at row {actualOrderCount}");
+                                    $"Received wrong value in order query at row {actualOrderCount}");
 
                                 actualOrderCount++;
                             }
@@ -59,7 +59,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                 AssertUtilities.Equals(
                                     expectedCustomers[actualCustomerCount],
                                     reader2.GetValue(0),
-                                    $"FAILED: Received wrong value in customer query at row {actualCustomerCount}");
+                                    $"Received wrong value in customer query at row {actualCustomerCount}");
 
                                 actualCustomerCount++;
                             }
@@ -68,11 +68,13 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                             int orderCount = (int)reader2.GetValue(0);
 
                             AssertUtilities.Equals(
-                                expectedCustomers.Length, customerCount,
-                                "FAILED: Count query returned incorrect Customer count");
+                                expectedCustomers.Length,
+                                customerCount,
+                                "Count query returned incorrect Customer count");
                             AssertUtilities.Equals(
-                                expectedOrders.Length, orderCount,
-                                "FAILED: Count query returned incorrect Order count");
+                                expectedOrders.Length,
+                                orderCount,
+                                "Count query returned incorrect Order count");
                         }
                     }
 

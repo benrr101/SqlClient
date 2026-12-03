@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Data;
-using Microsoft.Data.SqlClient.TestCommon;
 using Xunit;
 
 namespace Microsoft.Data.SqlClient.ManualTesting.Tests
@@ -27,7 +26,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             using (SqlConnection conn = new SqlConnection(connectionString))
             {
                 conn.Open();
-                AssertUtilities.Equals(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
+                Assert.Equal(ConnectionState.Open, conn.State);
             }
         }
     }

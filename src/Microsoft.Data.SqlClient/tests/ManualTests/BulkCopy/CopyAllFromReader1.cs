@@ -40,8 +40,8 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
 
                             bulkcopy.WriteToServer(reader);
 
-                            AssertUtilities.Equals(5, bulkcopy.RowsCopied, "Unexpected number of rows.");
-                            AssertUtilities.Equals((long)5, bulkcopy.RowsCopied64, "Unexpected number of rows.");
+                            Assert.Equal(5, bulkcopy.RowsCopied);
+                            Assert.Equal((long)5, bulkcopy.RowsCopied64);
                         }
                         Helpers.VerifyResults(dstConn, dstTable.Name, 3, 5);
                     }

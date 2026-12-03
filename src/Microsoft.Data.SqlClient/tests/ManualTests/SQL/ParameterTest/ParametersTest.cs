@@ -63,19 +63,19 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             opc.Add((object)new SqlParameter());
             IEnumerator enm = opc.GetEnumerator();
             Assert.True(enm.MoveNext(), "FAILED: Expected MoveNext to be true");
-            AssertUtilities.Equals("Parameter1", ((SqlParameter)enm.Current).ParameterName, "FAILED: Incorrect ParameterName");
+            Assert.Equal("Parameter1", ((SqlParameter)enm.Current).ParameterName);
 
             opc.Add(new SqlParameter());
-            AssertUtilities.Equals("Parameter2", opc[1].ParameterName, "FAILED: Incorrect ParameterName");
+            Assert.Equal("Parameter2", opc[1].ParameterName);
 
             opc.Add(new SqlParameter(null, null));
             opc.Add(null, SqlDbType.Int, 0, null);
-            AssertUtilities.Equals("Parameter4", opc["Parameter4"].ParameterName, "FAILED: Incorrect ParameterName");
+            Assert.Equal("Parameter4", opc["Parameter4"].ParameterName);
 
             opc.Add(new SqlParameter("Parameter5", SqlDbType.NVarChar, 20));
             opc.Add(new SqlParameter(null, SqlDbType.NVarChar, 20, "a"));
             opc.RemoveAt(opc[3].ParameterName);
-            AssertUtilities.Equals(-1, opc.IndexOf(null), "FAILED: Incorrect index for null value");
+            Assert.Equal(-1, opc.IndexOf(null));
 
             SqlParameter p = opc[0];
 
@@ -104,10 +104,10 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             opc.Clear();
             opc.AddWithValue("@p1", null);
 
-            AssertUtilities.Equals(-1, opc.IndexOf(p.ParameterName), "FAILED: Incorrect index for parameter name");
+            Assert.Equal(-1, opc.IndexOf(p.ParameterName));
 
             opc[0] = p;
-            AssertUtilities.Equals(0, opc.IndexOf(p.ParameterName), "FAILED: Incorrect index for parameter name");
+            Assert.Equal(0, opc.IndexOf(p.ParameterName));
 
             Assert.True(opc.Contains(p.ParameterName), "FAILED: Expected collection to contain provided parameter.");
             Assert.True(opc.Contains(opc[0]), "FAILED: Expected collection to contain provided parameter.");

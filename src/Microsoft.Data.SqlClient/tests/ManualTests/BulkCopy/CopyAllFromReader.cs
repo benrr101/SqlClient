@@ -60,20 +60,20 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
 
                         Assert.True(0 < (long)stats["BytesReceived"], "BytesReceived is non-positive.");
                         Assert.True(0 < (long)stats["BytesSent"], "BytesSent is non-positive.");
-                        AssertUtilities.Equals((long)0, (long)stats["UnpreparedExecs"], $"Non-zero UnpreparedExecs value: {(long)stats["UnpreparedExecs"]}");
-                        AssertUtilities.Equals((long)0, (long)stats["Prepares"], $"Non-zero Prepares value: {(long)stats["Prepares"]}");
-                        AssertUtilities.Equals((long)0, (long)stats["CursorOpens"], $"Non-zero CursorOpens value: {(long)stats["CursorOpens"]}");
-                        AssertUtilities.Equals((long)0, (long)stats["PreparedExecs"], $"Non-zero PreparedExecs value: {(long)stats["PreparedExecs"]}");
-                        AssertUtilities.Equals((long)0, (long)stats["IduRows"], $"Non-zero IduRows value: {(long)stats["IduRows"]}");
+                        Assert.Equal((long)0, (long)stats["UnpreparedExecs"]);
+                        Assert.Equal((long)0, (long)stats["Prepares"]);
+                        Assert.Equal((long)0, (long)stats["CursorOpens"]);
+                        Assert.Equal((long)0, (long)stats["PreparedExecs"]);
+                        Assert.Equal((long)0, (long)stats["IduRows"]);
 
-                        AssertUtilities.Equals((long)3, stats["BuffersReceived"], "Unexpected BuffersReceived value.");
-                        AssertUtilities.Equals((long)3, stats["BuffersSent"], "Unexpected BuffersSent value.");
-                        AssertUtilities.Equals((long)0, stats["IduCount"], "Unexpected IduCount value.");
-                        AssertUtilities.Equals(expectedSelectCount, stats["SelectCount"], "Unexpected SelectCount value.");
-                        AssertUtilities.Equals((long)3, stats["ServerRoundtrips"], "Unexpected ServerRoundtrips value.");
-                        AssertUtilities.Equals(expectedSelectRows, stats["SelectRows"], "Unexpected SelectRows value.");
-                        AssertUtilities.Equals((long)2, stats["SumResultSets"], "Unexpected SumResultSets value.");
-                        AssertUtilities.Equals((long)0, stats["Transactions"], "Unexpected Transactions value.");
+                        Assert.Equal((long)3, stats["BuffersReceived"]);
+                        Assert.Equal((long)3, stats["BuffersSent"]);
+                        Assert.Equal((long)0, stats["IduCount"]);
+                        Assert.Equal(expectedSelectCount, stats["SelectCount"]);
+                        Assert.Equal((long)3, stats["ServerRoundtrips"]);
+                        Assert.Equal(expectedSelectRows, stats["SelectRows"]);
+                        Assert.Equal((long)2, stats["SumResultSets"]);
+                        Assert.Equal((long)0, stats["Transactions"]);
                     }
                 }
             }

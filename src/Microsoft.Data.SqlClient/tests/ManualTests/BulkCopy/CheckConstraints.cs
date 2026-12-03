@@ -51,7 +51,7 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
                         catch (SqlException sqlEx)
                         {
                             // Error 547 == The %ls statement conflicted with the %ls constraint "%.*ls".
-                            AssertUtilities.Equals(547, sqlEx.Number, "Unexpected error number.");
+                            Assert.Equal(547, sqlEx.Number);
                         }
                     }
                 }
