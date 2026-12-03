@@ -92,10 +92,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                     }
                                 }
 
-                                AssertUtilities.Equals(
-                                    expectedValues[currentValue++],
-                                    actualResult.ToString(),
-                                    "FAILED: Did not receive expected data");
+                                Assert.Equal(expectedValues[currentValue++], actualResult.ToString());
 
                                 actualResult.Clear();
                             }
@@ -147,10 +144,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                     }
                                 }
 
-                                AssertUtilities.Equals(
-                                    expectedValues[currentValue++],
-                                    actualResult.ToString(),
-                                    "FAILED: Did not receive expected data");
+                                Assert.Equal(expectedValues[currentValue++], actualResult.ToString());
 
                                 actualResult.Clear();
                             }
@@ -202,10 +196,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                     }
                                 }
 
-                                AssertUtilities.Equals(
-                                    expectedValues[currentValue++],
-                                    actualResult.ToString(),
-                                    "FAILED: Did not receive expected data");
+                                Assert.Equal(expectedValues[currentValue++], actualResult.ToString());
 
                                 actualResult.Clear();
                             }

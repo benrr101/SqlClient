@@ -97,7 +97,7 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
 
                             bulkcopy.WriteToServer(reader);
 
-                            AssertUtilities.Equals(830, bulkcopy.RowsCopied, "Unexpected number of rows.");
+                            Assert.Equal(830, bulkcopy.RowsCopied);
                         }
                         Helpers.VerifyResults(dstConn, dstTable.Name, 14, 830);
                     }

@@ -37,21 +37,21 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
                         {
                             bulkcopy.WriteToServer(reader);
                         }
-                        AssertUtilities.Equals(0, bulkcopy.ColumnMappings.Count, "Unexpected ColumnMappings count.");
+                        Assert.Empty(bulkcopy.ColumnMappings);
 
                         srcCmd.CommandText = "select EmployeeID, LastName, FirstName from employees where LastName > 'D%'";
                         using (DbDataReader reader = srcCmd.ExecuteReader())
                         {
                             bulkcopy.WriteToServer(reader);
                         }
-                        AssertUtilities.Equals(0, bulkcopy.ColumnMappings.Count, "Unexpected ColumnMappings count.");
+                        Assert.Empty(bulkcopy.ColumnMappings);
 
                         srcCmd.CommandText = "select EmployeeID, FirstName from employees where LastName < 'E%'";
                         using (DbDataReader reader = srcCmd.ExecuteReader())
                         {
                             bulkcopy.WriteToServer(reader);
                         }
-                        AssertUtilities.Equals(0, bulkcopy.ColumnMappings.Count, "Unexpected ColumnMappings count.");
+                        Assert.Empty(bulkcopy.ColumnMappings);
 
                         Helpers.VerifyResults(dstConn, dstTable.Name, 3, 15);
                     }

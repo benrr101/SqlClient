@@ -178,9 +178,9 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     {
                         Assert.True(updateCompleted.Wait(CALLBACK_TIMEOUT), "Received notification, but update did not complete.");
 
-                        AssertUtilities.Equals(SqlNotificationInfo.Update, arg.Info, "Unexpected Info value.");
-                        AssertUtilities.Equals(SqlNotificationType.Change, arg.Type, "Unexpected Type value.");
-                        AssertUtilities.Equals(SqlNotificationSource.Data, arg.Source, "Unexpected Source value.");
+                        Assert.Equal(SqlNotificationInfo.Update, arg.Info);
+                        Assert.Equal(SqlNotificationType.Change, arg.Type);
+                        Assert.Equal(SqlNotificationSource.Data, arg.Source);
 
                         notificationReceived.Set();
                     };
@@ -189,7 +189,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 }
 
                 int count = RunSQL("UPDATE " + _tableName + " SET c=" + Environment.TickCount);
-                AssertUtilities.Equals(1, count, "Unexpected count value.");
+                Assert.Equal(1, count);
 
                 updateCompleted.Set();
 
@@ -230,7 +230,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 }
 
                 int count = RunSQL("UPDATE " + _tableName + " SET c=" + Environment.TickCount);
-                AssertUtilities.Equals(1, count, "Unexpected count value.");
+                Assert.Equal(1, count);
 
                 updateCompleted.Set();
 
@@ -280,9 +280,9 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                             info = SqlNotificationInfo.Error;
                         }
 
-                        AssertUtilities.Equals(SqlNotificationType.Change, arg.Type, "Unexpected Type value.");
-                        AssertUtilities.Equals(SqlNotificationInfo.Error, arg.Info, "Unexpected Info value.");
-                        AssertUtilities.Equals(SqlNotificationSource.Timeout, arg.Source, "Unexpected Source value.");
+                        Assert.Equal(SqlNotificationType.Change, arg.Type);
+                        Assert.Equal(SqlNotificationInfo.Error, arg.Info);
+                        Assert.Equal(SqlNotificationSource.Timeout, arg.Source);
                         notificationReceived.Set();
                     };
 

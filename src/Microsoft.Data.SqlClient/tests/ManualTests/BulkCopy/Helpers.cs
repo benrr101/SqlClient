@@ -5,7 +5,7 @@
 using System;
 using System.Data.Common;
 using Microsoft.Data.SqlClient.ManualTesting.Tests;
-using Microsoft.Data.SqlClient.TestCommon;
+using Xunit;
 
 namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
 {
@@ -43,8 +43,8 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
                     int numRows = (int)reader[0];
                     reader.Close();
 
-                    AssertUtilities.Equals(expectedColumns, numColumns, "Unexpected number of columns.");
-                    AssertUtilities.Equals(expectedRows, numRows, "Unexpected number of rows.");
+                    Assert.Equal(expectedColumns, numColumns);
+                    Assert.Equal(expectedRows, numRows);
                 }
             }
             return false;
@@ -58,7 +58,7 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
                 cmd.CommandText = query;
                 using (DbDataReader reader = cmd.ExecuteReader())
                 {
-                    AssertUtilities.Equals(shouldHaveRows, reader.HasRows, "Unexpected value for HasRows.");
+                    Assert.Equal(shouldHaveRows, reader.HasRows);
                 }
             }
             return false;
