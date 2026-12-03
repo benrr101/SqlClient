@@ -417,7 +417,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                     string expectedVal = expectedResults[numBatches][valuesChecked];
                                     string actualVal = values[col].ToString();
 
-                                    DataTestUtility.AssertEqualsWithDescription(expectedVal, actualVal, "FAILED: Received a different value than expected.");
+                                    AssertUtilities.Equals(
+                                        expectedVal, actualVal,
+                                        "FAILED: Received a different value than expected.");
                                 }
                             }
                             numBatches++;
@@ -437,7 +439,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
                     string errorMessage = SystemDataResourceManager.Instance.SQL_InvalidRead;
-                    DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetInt32(0), errorMessage);
+                    AssertUtilities.Throws<InvalidOperationException>(() => reader.GetInt32(0), errorMessage);
                 }
             }
         }
@@ -489,7 +491,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     v = rdr.GetValue(13);
                     s = v is DBNull ? null : (string)v;
 
-                    DataTestUtility.AssertEqualsWithDescription("France", s.ToString(), "FAILED: Received incorrect last value.");
+                    AssertUtilities.Equals("France", s, "FAILED: Received incorrect last value.");
                 }
             }
         }
@@ -522,12 +524,14 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     s = rdr.GetString(8); //ShipName;
                     s = rdr.GetString(9); //ShipAddres;
                     s = rdr.GetString(10); //ShipCity;
-                                           // should get an exception here
-                    DataTestUtility.AssertThrows<SqlNullValueException>(() => rdr.GetString(11));
+
+                    // should get an exception here
+                    AssertUtilities.Throws<SqlNullValueException>(() => rdr.GetString(11));
 
                     s = rdr.GetString(12); //ShipPostalCode;
                     s = rdr.GetString(13); //ShipCountry;
-                    DataTestUtility.AssertEqualsWithDescription("France", s.ToString(), "FAILED: Received incorrect last value.");
+
+                    AssertUtilities.Equals("France", s, "FAILED: Received incorrect last value.");
                 }
             }
         }
@@ -557,7 +561,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     rdr.IsDBNull(10);
                     rdr.GetFieldValue<string>(10); //ShipCity;
                     // should get an exception here
-                    DataTestUtility.AssertThrows<SqlNullValueException>(() => rdr.GetFieldValue<string>(11));
+                    AssertUtilities.Throws<SqlNullValueException>(() => rdr.GetFieldValue<string>(11));
                     rdr.IsDBNull(11);
                     rdr.GetFieldValue<SqlString>(11);
                     rdr.IsDBNull(11);
@@ -566,7 +570,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     rdr.IsDBNull(12);
                     rdr.GetFieldValue<INullable>(13);//ShipCountry;
                     rdr.GetFieldValue<string>(14);
-                    DataTestUtility.AssertThrows<SqlNullValueException>(() => rdr.GetFieldValue<string>(15));
+                    AssertUtilities.Throws<SqlNullValueException>(() => rdr.GetFieldValue<string>(15));
 
                     rdr.Read();
                     // read data out of buffer
@@ -583,7 +587,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     Assert.False(rdr.IsDBNullAsync(10).Result, "FAILED: IsDBNull was true for a non-null value");
                     rdr.GetFieldValueAsync<string>(10).Wait(); //ShipCity;
                     // should get an exception here
-                    DataTestUtility.AssertThrowsInner<AggregateException, SqlNullValueException>(() => rdr.GetFieldValueAsync<string>(11).Wait());
+                    AssertUtilities.ThrowsInner<AggregateException, SqlNullValueException>(
+                        () => rdr.GetFieldValueAsync<string>(11).Wait());
                     Assert.True(rdr.IsDBNullAsync(11).Result, "FAILED: IsDBNull was false for a null value");
 
                     rdr.IsDBNullAsync(11).Wait();
@@ -642,8 +647,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         string actualSecondString = new string(data, 0, (int)charsRead);
 
                         // Validate data
-                        DataTestUtility.AssertEqualsWithDescription(expectedFirstString, actualFirstString, "FAILED: First string did not match");
-                        DataTestUtility.AssertEqualsWithDescription(expectedSecondString, actualSecondString, "FAILED: Second string did not match");
+                        AssertUtilities.Equals(expectedFirstString, actualFirstString, "FAILED: First string did not match");
+                        AssertUtilities.Equals(expectedSecondString, actualSecondString, "FAILED: Second string did not match");
                     }
                 }
             }
@@ -679,7 +684,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     s = rdr.GetSqlString(11); //ShipRegion;
                     s = rdr.GetSqlString(12); //ShipPostalCode;
                     s = rdr.GetSqlString(13); //ShipCountry;
-                    DataTestUtility.AssertEqualsWithDescription("France", s.ToString(), "FAILED: Received incorrect last value.");
+                    AssertUtilities.Equals("France", s.ToString(), "FAILED: Received incorrect last value.");
                 }
             }
         }
@@ -706,7 +711,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         VerifyData(reader, buffer);
                         cRecords++;
                     }
-                    DataTestUtility.AssertEqualsWithDescription(5, cRecords, "FAILED: Received incorrect number of records");
+                    AssertUtilities.Equals(5, cRecords, "FAILED: Received incorrect number of records");
                 }
             }
         }
@@ -731,18 +736,18 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         cmdDefault.CommandText = "select * from " + tempTable;
                         using (SqlDataReader reader = cmdDefault.ExecuteReader())
                         {
-                            DataTestUtility.AssertEqualsWithDescription("timestamp", reader.GetDataTypeName(1), "FAILED: Data value did not have correct type");
+                            AssertUtilities.Equals("timestamp", reader.GetDataTypeName(1), "FAILED: Data value did not have correct type");
                             reader.Read();
 
                             object o = reader[1];
 
                             // timestamps are really 8-byte binary
                             byte[] b = (byte[])o;
-                            DataTestUtility.AssertEqualsWithDescription(8, b.Length, "FAILED: Retrieved byte array had incorrect length");
+                            AssertUtilities.Equals(8, b.Length, "FAILED: Retrieved byte array had incorrect length");
 
                             SqlBinary sqlBin = reader.GetSqlBinary(1);
                             b = sqlBin.Value;
-                            DataTestUtility.AssertEqualsWithDescription(8, b.Length, "FAILED: Retrieved SqlBinary value had incorrect length");
+                            AssertUtilities.Equals(8, b.Length, "FAILED: Retrieved SqlBinary value had incorrect length");
                         }
                     }
                     finally
@@ -810,7 +815,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         conn.Close();
 
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_DataReaderClosed, "CheckDataIsReady");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => value = reader[0], errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => value = reader[0], errorMessage);
                         Assert.True(reader.IsClosed, "FAILED: Stream was not closed by connection close (Scenario: Read)");
                         conn.Open();
                     }
@@ -821,7 +826,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         value = reader[0];
                         conn.Close();
 
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => value = reader[0], errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => value = reader[0], errorMessage);
                         Assert.True(reader.IsClosed, "FAILED: Stream was not closed by connection close (Scenario: Read Partial Data)");
                         conn.Open();
                     }
@@ -840,7 +845,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         } while (reader.NextResult());
 
                         conn.Close();
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => value = reader[0], errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => value = reader[0], errorMessage);
                         Assert.True(reader.IsClosed, "FAILED: Stream was not closed by connection close (Scenario: Read All Data)");
                     }
                 }
@@ -876,7 +881,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             Assert.True(i < expectedResults.Length, "ERROR: Received more XML results than expected");
 
                             string actualResult = xr.ReadOuterXml();
-                            DataTestUtility.AssertEqualsWithDescription(expectedResults[i], actualResult, "FAILED: Actual XML results differed from expected value.");
+                            AssertUtilities.Equals(
+                                expectedResults[i], actualResult,
+                                "FAILED: Actual XML results differed from expected value.");
                         }
                     }
 
@@ -889,7 +896,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
                         // make sure we get an exception if we try to get another reader
                         errorMessage = SystemDataResourceManager.Instance.ADP_OpenReaderExists("Connection");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => xr = cmd.ExecuteXmlReader(), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => xr = cmd.ExecuteXmlReader(), errorMessage);
                     }
 
                     // use a big result to fill up the pipe and do a partial read
@@ -966,12 +973,12 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     // multiple columns
                     cmd.CommandText = "select * from customers";
                     errorMessage = SystemDataResourceManager.Instance.SQL_NonXmlResult;
-                    DataTestUtility.AssertThrows<InvalidOperationException>(() => xr = cmd.ExecuteXmlReader(), errorMessage);
+                    AssertUtilities.Throws<InvalidOperationException>(() => xr = cmd.ExecuteXmlReader(), errorMessage);
 
                     // non-ntext column
                     cmd.CommandText = "select employeeID from employees";
                     errorMessage = SystemDataResourceManager.Instance.SQL_NonXmlResult;
-                    DataTestUtility.AssertThrows<InvalidOperationException>(() => xr = cmd.ExecuteXmlReader(), errorMessage);
+                    AssertUtilities.Throws<InvalidOperationException>(() => xr = cmd.ExecuteXmlReader(), errorMessage);
                 }
             }
         }
@@ -1017,7 +1024,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    DataTestUtility.AssertEqualsWithDescription(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
 
                     // Simple GetFieldValue<T>
                     cbTotal = 0;
@@ -1032,7 +1039,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    DataTestUtility.AssertEqualsWithDescription(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
 
                     // Simple GetFieldValueAsync<T>
                     cbTotal = 0;
@@ -1047,7 +1054,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    DataTestUtility.AssertEqualsWithDescription(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
 
                     // test sequential access reading everything
                     cbTotal = 0;
@@ -1071,7 +1078,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
                         } while (reader.NextResult());
                     }
-                    DataTestUtility.AssertEqualsWithDescription(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
+                    AssertUtilities.Equals(expectedTotal, cbTotal, "FAILED: cbTotal result did not have expected value");
                 }
 
                 // Test IsDBNull
@@ -1108,7 +1115,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         {
                             i = reader.GetOrdinal("City");
                             o = reader.GetValue(i);
-                            DataTestUtility.AssertEqualsWithDescription(expectedCities[currentCity], o.ToString(), "FAILED: Received unexpected city value.");
+                            AssertUtilities.Equals(
+                                expectedCities[currentCity], o.ToString(),
+                                "FAILED: Received unexpected city value.");
 
                             i = reader.GetOrdinal("photo");
                             cb = reader.GetBytes(i, 13, data, 0, 13);
@@ -1117,11 +1126,15 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             {
                                 byteBuilder.Append(data[j].ToString("x2") + " ");
                             }
-                            DataTestUtility.AssertEqualsWithDescription(expectedPhotoBytes, byteBuilder.ToString(), "FAILED: Photo byte array did not contain correct values");
+                            AssertUtilities.Equals(
+                                expectedPhotoBytes, byteBuilder.ToString(),
+                                "FAILED: Photo byte array did not contain correct values");
 
                             i = reader.GetOrdinal("notes");
                             cb = reader.GetChars(i, 0, chars, 0, 15);
-                            DataTestUtility.AssertEqualsWithDescription(expectedNotes[currentNote], new string(chars, 0, 15), "FAILED: Received unexpected city value.");
+                            AssertUtilities.Equals(
+                                expectedNotes[currentNote], new string(chars, 0, 15),
+                                "FAILED: Received unexpected city value.");
 
                             currentCity++;
                             currentNote++;
@@ -1137,7 +1150,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         long actualLength = reader.GetBytes(i, 0, null, 0, 0);
                         cb = reader.GetBytes(i, 0, data, 0, 13);
                         sqlbin = reader.GetSqlBinary(i);
-                        DataTestUtility.AssertEqualsWithDescription((actualLength - 13), (long)sqlbin.Length, "FAILED: Did not receive expected number of bytes");
+                        AssertUtilities.Equals(
+                            actualLength - 13, (long)sqlbin.Length,
+                            "FAILED: Did not receive expected number of bytes");
                     }
 
                     using (reader = cmd.ExecuteReader(CommandBehavior.SequentialAccess))
@@ -1147,31 +1162,31 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         i = reader.GetOrdinal("notes");
                         reader.GetChars(i, 14, chars, 0, 14);
                         string errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSequentialColumnAccess, i, i + 1);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetString(i), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetString(i), errorMessage);
 
                         // Tests GetValue before GetBytes\Chars
                         reader.Read();
                         i = reader.GetOrdinal("photo");
                         reader.GetSqlBinary(i);
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSequentialColumnAccess, i, i + 1);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetBytes(i, 0, data, 0, 13), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetBytes(i, 0, data, 0, 13), errorMessage);
 
                         i = reader.GetOrdinal("notes");
                         reader.GetString(i);
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSequentialColumnAccess, i, i + 1);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetChars(i, 0, chars, 0, 14), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetChars(i, 0, chars, 0, 14), errorMessage);
 
                         // Tests GetBytes\GetChars re-reading same characters
                         reader.Read();
                         i = reader.GetOrdinal("photo");
                         reader.GetBytes(i, 0, data, 0, 13);
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSeqByteAccess, 0, 13, "GetBytes");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetBytes(i, 0, data, 0, 13), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetBytes(i, 0, data, 0, 13), errorMessage);
 
                         i = reader.GetOrdinal("notes");
                         reader.GetChars(i, 0, chars, 0, 14);
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSeqByteAccess, 0, 14, "GetChars");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetChars(i, 0, chars, 0, 14), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetChars(i, 0, chars, 0, 14), errorMessage);
                     }
 
                     using (reader = cmd.ExecuteReader(CommandBehavior.SequentialAccess))
@@ -1183,32 +1198,32 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
                         int columnToTry = 0;
                         string errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSequentialColumnAccess, columnToTry, sqldata.Length);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetInt32(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetValue(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetFieldValue<int>(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetFieldValue<SqlInt32>(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<int>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
-                        DataTestUtility.AssertThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<SqlInt32>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetInt32(columnToTry), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetValue(columnToTry), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<int>(columnToTry), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<SqlInt32>(columnToTry), errorMessage);
+                        AssertUtilities.ThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<int>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
+                        AssertUtilities.ThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<SqlInt32>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
 
                         reader.Read();
                         columnToTry = 17;
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NonSequentialColumnAccess, columnToTry, sqldata.Length);
 
                         s = reader.GetString(columnToTry);
-                        DataTestUtility.AssertEqualsWithDescription("http://accweb/emmployees/fuller.bmp", s, "FAILED: Did not receive expected string.");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetInt32(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetValue(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetFieldValue<int>(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetFieldValue<SqlInt32>(columnToTry), errorMessage);
-                        DataTestUtility.AssertThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<int>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
-                        DataTestUtility.AssertThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<SqlInt32>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
+                        AssertUtilities.Equals("http://accweb/emmployees/fuller.bmp", s, "FAILED: Did not receive expected string.");
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetInt32(columnToTry), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetValue(columnToTry), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<int>(columnToTry), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<SqlInt32>(columnToTry), errorMessage);
+                        AssertUtilities.ThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<int>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
+                        AssertUtilities.ThrowsInner<AggregateException, InvalidOperationException>(() => reader.GetFieldValueAsync<SqlInt32>(columnToTry).Wait(), innerExceptionMessage: errorMessage);
 
                         reader.Read();
                         // skip all columns up to photo, and read from it partially
                         i = reader.GetOrdinal("photo");
                         // partially read data (20 bytes from offset 50);
                         cb = reader.GetBytes(i, 50, data, 0, 20);
-                        DataTestUtility.AssertEqualsWithDescription((long)20, cb, "FAILED: Did not receive expected number of bytes");
+                        AssertUtilities.Equals((long)20, cb, "FAILED: Did not receive expected number of bytes");
                     }
 
                     // close connection while in the middle of a read
@@ -1217,19 +1232,23 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                         reader.Read();
                         i = reader.GetOrdinal("photo");
                         cb = reader.GetBytes(i, 50, data, 0, 1);
-                        DataTestUtility.AssertEqualsWithDescription((long)1, cb, "FAILED: Did not receive expected number of bytes");
+                        AssertUtilities.Equals((long)1, cb, "FAILED: Did not receive expected number of bytes");
                         conn.Close();
 
                         // now try to read one more byte
                         string errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_DataReaderClosed, "GetBytes");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => cb = reader.GetBytes(i, 51, data, 0, 1), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => cb = reader.GetBytes(i, 51, data, 0, 1), errorMessage);
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_DataReaderClosed, "CheckDataIsReady");
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetValue(i), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetFieldValue<byte[]>(i), errorMessage);
-                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetFieldValue<SqlBinary>(i), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetValue(i), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<byte[]>(i), errorMessage);
+                        AssertUtilities.Throws<InvalidOperationException>(() => reader.GetFieldValue<SqlBinary>(i), errorMessage);
                         errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_DataReaderClosed, "GetFieldValueAsync");
-                        DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, InvalidOperationException, IOException>(() => reader.GetFieldValueAsync<byte[]>(i).Wait(), innerExceptionMessage: errorMessage);
-                        DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, InvalidOperationException, IOException>(() => reader.GetFieldValueAsync<SqlBinary>(i).Wait(), innerExceptionMessage: errorMessage);
+                        AssertUtilities.ThrowsInnerWithAlternate<AggregateException, InvalidOperationException, IOException>(
+                            () => reader.GetFieldValueAsync<byte[]>(i).Wait(),
+                            innerExceptionMessage: errorMessage);
+                        AssertUtilities.ThrowsInnerWithAlternate<AggregateException, InvalidOperationException, IOException>(
+                            () => reader.GetFieldValueAsync<SqlBinary>(i).Wait(),
+                            innerExceptionMessage: errorMessage);
                     }
                 }
             }
@@ -1261,17 +1280,17 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             SqlDecimal n = reader.GetSqlDecimal(1);
 
                             Assert.True(o is SqlDecimal, "FAILED: Query result was not a SqlDecimal value");
-                            DataTestUtility.AssertEqualsWithDescription("-123456789012345.67890123456789012345678", ((SqlDecimal)o).ToString(), "FAILED: SqlDecimal did not have expected value");
-                            DataTestUtility.AssertEqualsWithDescription("-123456789012345.67890123456789012345678", n.ToString(), "FAILED: SqlDecimal did not have expected value");
+                            AssertUtilities.Equals("-123456789012345.67890123456789012345678", ((SqlDecimal)o).ToString(), "FAILED: SqlDecimal did not have expected value");
+                            AssertUtilities.Equals("-123456789012345.67890123456789012345678", n.ToString(), "FAILED: SqlDecimal did not have expected value");
 
                             // com+ type coercion should fail
                             // Em
                             object value;
                             string errorMessage = SystemDataResourceManager.Instance.SqlMisc_ConversionOverflowMessage;
-                            DataTestUtility.AssertThrows<OverflowException>(() => value = reader[0], errorMessage);
-                            DataTestUtility.AssertThrows<OverflowException>(() => value = reader[1], errorMessage);
-                            DataTestUtility.AssertThrows<OverflowException>(() => value = reader.GetDecimal(0), errorMessage);
-                            DataTestUtility.AssertThrows<OverflowException>(() => value = reader.GetDecimal(1), errorMessage);
+                            AssertUtilities.Throws<OverflowException>(() => value = reader[0], errorMessage);
+                            AssertUtilities.Throws<OverflowException>(() => value = reader[1], errorMessage);
+                            AssertUtilities.Throws<OverflowException>(() => value = reader.GetDecimal(0), errorMessage);
+                            AssertUtilities.Throws<OverflowException>(() => value = reader.GetDecimal(1), errorMessage);
                         }
                     }
                     finally
@@ -1329,7 +1348,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
                     bool result;
                     string errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_DataReaderClosed, "HasRows");
-                    DataTestUtility.AssertThrows<InvalidOperationException>(() => result = reader.HasRows, errorMessage);
+                    AssertUtilities.Throws<InvalidOperationException>(() => result = reader.HasRows, errorMessage);
                 }
             }
         }
@@ -1352,9 +1371,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     using (reader = cmd.ExecuteReader())
                     {
                         Assert.True(reader.Read(), "FAILED: No results were returned from read()");
-                        DataTestUtility.AssertEqualsWithDescription(2, reader.GetInt32(0), "FAILED: GetInt32(0) result did not match expected value");
-                        DataTestUtility.AssertEqualsWithDescription("Andrew", reader.GetString(1), "FAILED: GetString(1) result did not match expected value");
-                        DataTestUtility.AssertEqualsWithDescription("Fuller", reader.GetString(2), "FAILED: GetString(2) result did not match expected value");
+                        AssertUtilities.Equals(2, reader.GetInt32(0), "FAILED: GetInt32(0) result did not match expected value");
+                        AssertUtilities.Equals("Andrew", reader.GetString(1), "FAILED: GetString(1) result did not match expected value");
+                        AssertUtilities.Equals("Fuller", reader.GetString(2), "FAILED: GetString(2) result did not match expected value");
                     }
                 }
 
@@ -1369,9 +1388,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     using (reader = cmd.ExecuteReader())
                     {
                         Assert.True(reader.Read(), "FAILED: No results were returned from read()");
-                        DataTestUtility.AssertEqualsWithDescription(2, reader.GetInt32(0), "FAILED: GetInt32(0) result did not match expected value");
-                        DataTestUtility.AssertEqualsWithDescription("Andrew", reader.GetString(1), "FAILED: GetString(1) result did not match expected value");
-                        DataTestUtility.AssertEqualsWithDescription("Fuller", reader.GetString(2), "FAILED: GetString(2) result did not match expected value");
+                        AssertUtilities.Equals(2, reader.GetInt32(0), "FAILED: GetInt32(0) result did not match expected value");
+                        AssertUtilities.Equals("Andrew", reader.GetString(1), "FAILED: GetString(1) result did not match expected value");
+                        AssertUtilities.Equals("Fuller", reader.GetString(2), "FAILED: GetString(2) result did not match expected value");
                     }
                 }
             }
@@ -1385,7 +1404,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                 using (SqlCommand cmd = new SqlCommand("select * from orders where orderid < 10253", conn))
                 using (SqlDataReader reader = cmd.ExecuteReader(CommandBehavior.CloseConnection))
                 {
-                    DataTestUtility.AssertEqualsWithDescription(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
+                    AssertUtilities.Equals(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
 
                     while (reader.Read())
                     {
@@ -1396,7 +1415,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                     }
                 }
 
-                DataTestUtility.AssertEqualsWithDescription(ConnectionState.Closed, conn.State, "FAILED: Connection should be in closed state after reader close");
+                AssertUtilities.Equals(ConnectionState.Closed, conn.State, "FAILED: Connection should be in closed state after reader close");
             }
         }
 
@@ -1406,7 +1425,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
             using (SqlConnection conn = new SqlConnection(connectionString))
             {
                 conn.Open();
-                DataTestUtility.AssertEqualsWithDescription(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
+                AssertUtilities.Equals(ConnectionState.Open, conn.State, "FAILED: Connection should be in open state");
             }
         }
 
@@ -1414,7 +1433,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
         {
             if (behavior == CommandBehavior.SequentialAccess)
             {
-                DataTestUtility.AssertThrows<TException>(action);
+                AssertUtilities.Throws<TException>(action);
             }
             else
             {
@@ -1436,7 +1455,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                 // A faulted Task stores its exception permanently. Calling .Wait() again is
                 // guaranteed to re-throw the same AggregateException, so we can safely pass it to
                 // the assert helper for inner-exception validation.
-                DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, IOException, InvalidOperationException>(() => task.Wait());
+                AssertUtilities.ThrowsInnerWithAlternate<AggregateException, IOException, InvalidOperationException>(task.Wait);
             }
         }
 
@@ -1460,7 +1479,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             reader.GetStream(1);
 
                             // Bad values
-                            DataTestUtility.AssertThrows<InvalidCastException>(() => reader.GetStream(2));
+                            AssertUtilities.Throws<InvalidCastException>(() => reader.GetStream(2));
                             // Null stream
                             Stream stream = reader.GetStream(3);
                             Assert.False(stream.Read(buffer, 0, buffer.Length) > 0, "FAILED: Read more than 0 bytes from a null stream");
@@ -1496,12 +1515,12 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             {
                                 t = reader.ReadAsync();
                                 Assert.False(t.Wait(1), "FAILED: Read completed immediately");
-                                DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetStream(8));
+                                AssertUtilities.Throws<InvalidOperationException>(() => reader.GetStream(8));
                             }
                             WaitIgnoringFlakyException(t);
 
                             // GetStream after Read
-                            DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetStream(0));
+                            AssertUtilities.Throws<InvalidOperationException>(() => reader.GetStream(0));
 #endif
                         }
 
@@ -1572,7 +1591,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 reader.GetTextReader(1);
 
                                 // Bad values
-                                DataTestUtility.AssertThrows<InvalidCastException>(() => reader.GetTextReader(2));
+                                AssertUtilities.Throws<InvalidCastException>(() => reader.GetTextReader(2));
                                 // Null stream
                                 TextReader textReader = reader.GetTextReader(3);
                                 Assert.False(textReader.Read(buffer, 0, buffer.Length) > 0, "FAILED: Read more than 0 chars from a null TextReader");
@@ -1608,12 +1627,12 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 {
                                     t = reader.ReadAsync();
                                     Assert.False(t.IsCompleted, "FAILED: Read completed immediately");
-                                    DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetTextReader(8));
+                                    AssertUtilities.Throws<InvalidOperationException>(() => reader.GetTextReader(8));
                                 }
                                 WaitIgnoringFlakyException(t);
 
                                 // GetTextReader after Read
-                                DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetTextReader(0));
+                                AssertUtilities.Throws<InvalidOperationException>(() => reader.GetTextReader(0));
 #endif
                             }
 
@@ -1678,7 +1697,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             reader.GetXmlReader(1);
 
                             // Bad values
-                            DataTestUtility.AssertThrows<InvalidCastException>(() => reader.GetXmlReader(2));
+                            AssertUtilities.Throws<InvalidCastException>(() => reader.GetXmlReader(2));
                             // Null stream
                             XmlReader xmlReader = reader.GetXmlReader(3);
                             Assert.False(xmlReader.Read(), "FAILED: Successfully read on a null XmlReader");
@@ -1698,12 +1717,12 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             {
                                 t = reader.ReadAsync();
                                 Assert.False(t.IsCompleted, "FAILED: Read completed immediately");
-                                DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetXmlReader(6));
+                                AssertUtilities.Throws<InvalidOperationException>(() => reader.GetXmlReader(6));
                             }
                             WaitIgnoringFlakyException(t);
 
                             // GetXmlReader after Read
-                            DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.GetXmlReader(0));
+                            AssertUtilities.Throws<InvalidOperationException>(() => reader.GetXmlReader(0));
 #endif
                         }
                     }
@@ -1737,16 +1756,16 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
                                 // Testing stream properties
                                 stream.Flush();
-                                DataTestUtility.AssertThrows<NotSupportedException>(() => stream.SetLength(1));
+                                AssertUtilities.Throws<NotSupportedException>(() => stream.SetLength(1));
                                 Action<Stream> performOnStream = ((s) => { int i = s.WriteTimeout; });
-                                DataTestUtility.AssertThrows<InvalidOperationException>(() => performOnStream(stream));
+                                AssertUtilities.Throws<InvalidOperationException>(() => performOnStream(stream));
                                 if (behavior == CommandBehavior.SequentialAccess)
                                 {
-                                    DataTestUtility.AssertThrows<NotSupportedException>(() => stream.Seek(0, SeekOrigin.Begin));
-                                    performOnStream = ((s) => { long i = s.Position; });
-                                    DataTestUtility.AssertThrows<NotSupportedException>(() => performOnStream(stream));
-                                    performOnStream = ((s) => { long i = s.Length; });
-                                    DataTestUtility.AssertThrows<NotSupportedException>(() => performOnStream(stream));
+                                    AssertUtilities.Throws<NotSupportedException>(() => stream.Seek(0, SeekOrigin.Begin));
+                                    performOnStream = s => { long i = s.Position; };
+                                    AssertUtilities.Throws<NotSupportedException>(() => performOnStream(stream));
+                                    performOnStream = s => { long i = s.Length; };
+                                    AssertUtilities.Throws<NotSupportedException>(() => performOnStream(stream));
                                 }
                                 else
                                 {
@@ -1757,7 +1776,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             }
 
                             // Once Stream is closed
-                            DataTestUtility.AssertThrows<ObjectDisposedException>(() => { _ = stream.Read(buffer, 0, buffer.Length); });
+                            AssertUtilities.Throws<ObjectDisposedException>(() => { _ = stream.Read(buffer, 0, buffer.Length); });
                         }
 
                         using (SqlDataReader reader = cmd.ExecuteReader(behavior))
@@ -1769,9 +1788,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             _ = stream.Read(buffer, 0, buffer.Length);
 
                             // Argument exceptions
-                            DataTestUtility.AssertThrows<ArgumentNullException>(() => { _ = stream.Read(null, 0, 1); });
-                            DataTestUtility.AssertThrows<ArgumentOutOfRangeException>(() => { _ = stream.Read(buffer, -1, 2); });
-                            DataTestUtility.AssertThrows<ArgumentOutOfRangeException>(() => { _ = stream.Read(buffer, 2, -1); });
+                            AssertUtilities.Throws<ArgumentNullException>(() => { _ = stream.Read(null, 0, 1); });
+                            AssertUtilities.Throws<ArgumentOutOfRangeException>(() => { _ = stream.Read(buffer, -1, 2); });
+                            AssertUtilities.Throws<ArgumentOutOfRangeException>(() => { _ = stream.Read(buffer, 2, -1); });
 
                             // Prior to net6 comment:ArgumentException is thrown in net5 and earlier. ArgumentOutOfRangeException in net6 and later
                             ArgumentException ex = Assert.ThrowsAny<ArgumentException>(() => { _ = stream.Read(buffer, buffer.Length, buffer.Length); });
@@ -1823,10 +1842,10 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 {
                                     // Read during async
                                     t = stream.ReadAsync(largeBuffer, 0, largeBuffer.Length);
-                                    DataTestUtility.AssertThrows<InvalidOperationException>(() => { _ = stream.Read(largeBuffer, 0, largeBuffer.Length); });
-                                    DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.Read());
+                                    AssertUtilities.Throws<InvalidOperationException>(() => { _ = stream.Read(largeBuffer, 0, largeBuffer.Length); });
+                                    AssertUtilities.Throws<InvalidOperationException>(() => reader.Read());
                                 }
-                                DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, IOException, InvalidOperationException>(() => t.Wait());
+                                AssertUtilities.ThrowsInnerWithAlternate<AggregateException, IOException, InvalidOperationException>(() => t.Wait());
                             }
                             using (SqlDataReader reader = cmd.ExecuteReader(behavior))
                             {
@@ -1842,7 +1861,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                     // Guarantee that timeout occurs:
                                     Thread.Sleep(stream.ReadTimeout * 4);
                                 }
-                                DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, IOException, InvalidOperationException>(() => t.Wait());
+                                AssertUtilities.ThrowsInnerWithAlternate<AggregateException, IOException, InvalidOperationException>(() => t.Wait());
                             }
 
                             using (SqlDataReader reader = cmd.ExecuteReader(behavior))
@@ -1860,7 +1879,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 // Normally the cancellation wins (TaskCanceledException), but if the
                                 // PendAsyncReadsScope disposal completes the read first, the inner
                                 // exception may be InvalidOperationException instead (GH-4088).
-                                DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, TaskCanceledException, InvalidOperationException>(() => t.Wait());
+                                AssertUtilities.ThrowsInnerWithAlternate<AggregateException, TaskCanceledException, InvalidOperationException>(() => t.Wait());
                             }
 
                             using (SqlDataReader reader = cmd.ExecuteReader(behavior))
@@ -1879,11 +1898,11 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 AggregateException aex = Assert.Throws<AggregateException>(() => t.Wait());
                                 if (aex.InnerException is IOException ioEx)
                                 {
-                                    Assert.IsAssignableFrom<SqlException>(ioEx.InnerException);
+                                    Assert.IsType<SqlException>(ioEx.InnerException, exactMatch: false);
                                 }
                                 else
                                 {
-                                    Assert.IsAssignableFrom<ObjectDisposedException>(aex.InnerException);
+                                    Assert.IsType<ObjectDisposedException>(aex.InnerException, exactMatch: false);
                                 }
                             }
 #endif
@@ -1936,7 +1955,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 }
 
                                 // Once Reader is closed
-                                DataTestUtility.AssertThrows<ObjectDisposedException>(() => textReader.Read(buffer, 0, buffer.Length));
+                                AssertUtilities.Throws<ObjectDisposedException>(() => textReader.Read(buffer, 0, buffer.Length));
                             }
 
                             using (SqlDataReader reader = cmd.ExecuteReader(behavior))
@@ -1950,11 +1969,11 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 textReader.Peek();
 
                                 // Argument exceptions
-                                DataTestUtility.AssertThrows<ArgumentNullException>(() => textReader.Read(null, 0, 1));
-                                DataTestUtility.AssertThrows<ArgumentOutOfRangeException>(() => textReader.Read(buffer, -1, 2));
-                                DataTestUtility.AssertThrows<ArgumentOutOfRangeException>(() => textReader.Read(buffer, 2, -1));
-                                DataTestUtility.AssertThrows<ArgumentException>(() => textReader.Read(buffer, buffer.Length, buffer.Length));
-                                DataTestUtility.AssertThrows<ArgumentException>(() => textReader.Read(buffer, int.MaxValue, int.MaxValue));
+                                AssertUtilities.Throws<ArgumentNullException>(() => textReader.Read(null, 0, 1));
+                                AssertUtilities.Throws<ArgumentOutOfRangeException>(() => textReader.Read(buffer, -1, 2));
+                                AssertUtilities.Throws<ArgumentOutOfRangeException>(() => textReader.Read(buffer, 2, -1));
+                                AssertUtilities.Throws<ArgumentException>(() => textReader.Read(buffer, buffer.Length, buffer.Length));
+                                AssertUtilities.Throws<ArgumentException>(() => textReader.Read(buffer, int.MaxValue, int.MaxValue));
                             }
 
                             // Once Reader is closed
@@ -1996,8 +2015,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                     {
                                         // Read during async
                                         t = textReader.ReadAsync(largeBuffer, 0, largeBuffer.Length);
-                                        DataTestUtility.AssertThrows<InvalidOperationException>(() => textReader.Read(largeBuffer, 0, largeBuffer.Length));
-                                        DataTestUtility.AssertThrows<InvalidOperationException>(() => reader.Read());
+                                        AssertUtilities.Throws<InvalidOperationException>(() => textReader.Read(largeBuffer, 0, largeBuffer.Length));
+                                        AssertUtilities.Throws<InvalidOperationException>(() => reader.Read());
                                     }
                                     WaitIgnoringFlakyException(t);
                                 }
@@ -2056,7 +2075,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                             int bytesRead = stream.Read(buffer, 0, buffer.Length);
                             for (int j = 0; j < correctBytes.Length; j++)
                             {
-                                DataTestUtility.AssertEqualsWithDescription(correctBytes[j], buffer[j], "FAILED: Bytes do not match");
+                                AssertUtilities.Equals(correctBytes[j], buffer[j], "FAILED: Bytes do not match");
                             }
                         }
                     }
@@ -2079,7 +2098,7 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
                                 TextReader textReader = reader.GetTextReader(i);
                                 int charsRead = textReader.Read(buffer, 0, buffer.Length);
                                 string stringRead = new string(buffer, 0, charsRead);
-                                DataTestUtility.AssertEqualsWithDescription(correctStrings[j], stringRead.TrimEnd(), "FAILED: Strings to not match");
+                                AssertUtilities.Equals(correctStrings[j], stringRead.TrimEnd(), "FAILED: Strings to not match");
                             }
                         }
                     }
@@ -2234,7 +2253,9 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
                             // Wait for the task to see the timeout
                             string errorMessage = SystemDataResourceManager.Instance.SQL_Timeout_Execution;
-                            DataTestUtility.AssertThrowsInnerWithAlternate<AggregateException, SqlException, IOException>(() => task.Wait(), innerExceptionMessage: errorMessage);
+                            AssertUtilities.ThrowsInnerWithAlternate<AggregateException, SqlException, IOException>(
+                                task.Wait,
+                                innerExceptionMessage: errorMessage);
                         }
                     }
                 }
@@ -2263,8 +2284,8 @@ CREATE TABLE {tableName} (id INT, foo VARBINARY(MAX))
 
             for (int i = 0; i < reader.FieldCount; i++)
             {
-                DataTestUtility.AssertEqualsWithDescription(expectedColNames[i], reader.GetName(i), "FAILED: Received incorrect column name in VerifySchema.");
-                DataTestUtility.AssertEqualsWithDescription(expectedColTypeNames[i], reader.GetDataTypeName(i), "FAILED: Received incorrect column type name in VerifySchema.");
+                AssertUtilities.Equals(expectedColNames[i], reader.GetName(i), "FAILED: Received incorrect column name in VerifySchema.");
+                AssertUtilities.Equals(expectedColTypeNames[i], reader.GetDataTypeName(i), "FAILED: Received incorrect column type name in VerifySchema.");
             }
         }
 
