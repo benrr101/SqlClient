@@ -4,17 +4,20 @@
 
 namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
-public abstract class DatabaseObject<TState> : DatabaseObject
+public abstract class DatabaseObject<TExtendedState> : DatabaseObject
 {
-    protected delegate void ConstructionAction(ConstructionState baseState, TState extendedState);
+    protected delegate void ConstructionAction(ConstructionState baseState, TExtendedState extendedState);
 
     protected DatabaseObject(
         SqlConnection conn,
         string escapedName,
         ConstructionAction createObject,
         ConstructionAction dropObject,
-        TState extendedState)
+        TExtendedState extendedState)
         : base(conn, escapedName, s => createObject(s, extendedState), s => dropObject(s, extendedState))
     {
+        ExtendedState = extendedState;
     }
+
+    protected TExtendedState ExtendedState { get; }
 }

@@ -10,7 +10,7 @@ namespace Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 /// <summary>
 /// A transient server login, created at the start of its scope and dropped when disposed.
 /// </summary>
-public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedState>
+public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedConstructionState>
 {
     /// <summary>
     /// Initializes a new instance of the ServerLogin class using the specified SQL connection, login name prefix, and default database.
@@ -25,12 +25,14 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedState>
             NameUtilities.GenerateLongName(namePrefix),
             CreateObject,
             DropObject,
-            new ExtendedState(defaultDatabase, GeneratePassword()))
+            new ExtendedConstructionState(defaultDatabase, GeneratePassword()))
     {
     }
 
+    public string Password { get => ExtendedState.Password; }
+
     /// <inheritdoc />
-    private static void CreateObject(ConstructionState baseState, ExtendedState extendedState)
+    private static void CreateObject(ConstructionState baseState, ExtendedConstructionState extendedState)
     {
         using SqlCommand createCommand = baseState.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
@@ -45,7 +47,7 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedState>
     }
 
     /// <inheritdoc />
-    private static void DropObject(ConstructionState baseState, ExtendedState _)
+    private static void DropObject(ConstructionState baseState, ExtendedConstructionState _)
     {
         // NOTE: The name is passed to SUSER_ID() as a parameter rather than being interpolated into
         //   a string literal, because it embeds Environment.UserName/MachineName (see
@@ -110,9 +112,9 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedState>
         }
     }
 
-    public class ExtendedState
+    public class ExtendedConstructionState
     {
-        public ExtendedState(string? defaultDatabase, string password)
+        public ExtendedConstructionState(string? defaultDatabase, string password)
         {
             DefaultDatabase = defaultDatabase;
             Password = password;
