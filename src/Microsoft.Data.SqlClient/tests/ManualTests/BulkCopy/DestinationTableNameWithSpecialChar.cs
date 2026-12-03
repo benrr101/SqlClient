@@ -33,8 +33,8 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
             {
                 dstConn.Open();
 
-                using Table srcTableObject = Table.WithName(dstConn, srctable, "([col1] int)");
-                using Table dstTableObject = Table.WithName(dstConn, "[" + dsttable + "]", "([col1] int)");
+                using Table srcTableObject = new(dstConn, srctable, "([col1] int)");
+                using Table dstTableObject = new(dstConn, "[" + dsttable + "]", "([col1] int)");
 
                 Helpers.TryExecute(dstCmd, "insert into " + srctable + " values (33)");
 
