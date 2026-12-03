@@ -119,7 +119,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 }
                 cmd.CommandText = "select * from " + targetTable;
 
-                DataTestUtility.AssertEqualsWithDescription(
+                AssertUtilities.Equals(
                     expectedResults, UdtTestHelpers.DumpReaderString(cmd.ExecuteReader()),
                     "Unexpected bulk copy results.");
             }

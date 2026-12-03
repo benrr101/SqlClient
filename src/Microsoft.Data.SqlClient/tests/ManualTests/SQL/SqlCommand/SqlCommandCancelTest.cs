@@ -68,17 +68,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
                     cmd.Cancel();
-                    DataTestUtility.AssertThrows<SqlException>(
-                        () =>
-                        {
-                            do
-                            {
-                                while (reader.Read())
-                                {
-                                }
-                            }
-                            while (reader.NextResult());
-                        },
+                    AssertUtilities.Throws<SqlException>(
+                        reader.FlushAllResults,
                         "A severe error occurred on the current command.  The results, if any, should be discarded.");
                 }
             }
@@ -91,19 +82,14 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             {
                 conn.Open();
                 Task<SqlDataReader> readerTask = cmd.ExecuteReaderAsync();
-                DataTestUtility.AssertThrows<SqlException>(
+                AssertUtilities.Throws<SqlException>(
                     () =>
                     {
                         readerTask.Wait(2000);
                         SqlDataReader reader = readerTask.Result;
                         cmd.Cancel();
-                        do
-                        {
-                            while (reader.Read())
-                            {
-                            }
-                        }
-                        while (reader.NextResult());
+
+                        reader.FlushAllResults();
                     },
                     "A severe error occurred on the current command.  The results, if any, should be discarded.");
             }

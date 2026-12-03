@@ -4,6 +4,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using Microsoft.Data.SqlClient.TestCommon;
 using Xunit;
 
 namespace Microsoft.Data.SqlClient.ManualTesting.Tests
@@ -172,21 +173,21 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                         using (SqlDataReader rdr = verificationCmd.ExecuteReader())
                         {
                             rdr.Read();
-                            DataTestUtility.AssertEqualsWithDescription(1, rdr.FieldCount, "Execute Reader should return expected Field count");
-                            DataTestUtility.AssertEqualsWithDescription(COLUMN_NAME_2, rdr.GetName(0), "Execute Reader should return expected Field name");
+                            AssertUtilities.Equals(1, rdr.FieldCount, "Execute Reader should return expected Field count");
+                            AssertUtilities.Equals(COLUMN_NAME_2, rdr.GetName(0), "Execute Reader should return expected Field name");
                         }
                         break;
 
                     case ReaderVerificationType.ChangeDatabase:
                         con.ChangeDatabase(DATABASE_NAME);
-                        DataTestUtility.AssertEqualsWithDescription(DATABASE_NAME, con.Database, "Change Database should return expected Database Name");
+                        AssertUtilities.Equals(DATABASE_NAME, con.Database, "Change Database should return expected Database Name");
                         break;
 
                     case ReaderVerificationType.BeginTransaction:
                         verificationCmd.Transaction = con.BeginTransaction();
                         verificationCmd.CommandText = "select @@trancount";
                         int tranCount = (int)verificationCmd.ExecuteScalar();
-                        DataTestUtility.AssertEqualsWithDescription(1, tranCount, "Begin Transaction should return expected Transaction count");
+                        AssertUtilities.Equals(1, tranCount, "Begin Transaction should return expected Transaction count");
                         break;
                 }
 
@@ -256,7 +257,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 {
                     cmd.CommandText = "select @@trancount";
                     int tranCount = (int)cmd.ExecuteScalar();
-                    DataTestUtility.AssertEqualsWithDescription(0, tranCount, "TransactionSingle Case " + caseName + " should return expected trans count");
+                    AssertUtilities.Equals(0, tranCount, $"TransactionSingle Case {caseName} should return expected trans count");
                 }
             }
         }

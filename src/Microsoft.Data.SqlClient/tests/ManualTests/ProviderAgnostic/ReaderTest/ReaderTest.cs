@@ -92,7 +92,11 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                     }
                                 }
 
-                                DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue++], actualResult.ToString(), "FAILED: Did not receive expected data");
+                                AssertUtilities.Equals(
+                                    expectedValues[currentValue++],
+                                    actualResult.ToString(),
+                                    "FAILED: Did not receive expected data");
+
                                 actualResult.Clear();
                             }
                         }
@@ -143,7 +147,11 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                     }
                                 }
 
-                                DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue++], actualResult.ToString(), "FAILED: Did not receive expected data");
+                                AssertUtilities.Equals(
+                                    expectedValues[currentValue++],
+                                    actualResult.ToString(),
+                                    "FAILED: Did not receive expected data");
+
                                 actualResult.Clear();
                             }
                         }
@@ -194,7 +202,11 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                                     }
                                 }
 
-                                DataTestUtility.AssertEqualsWithDescription(expectedValues[currentValue++], actualResult.ToString(), "FAILED: Did not receive expected data");
+                                AssertUtilities.Equals(
+                                    expectedValues[currentValue++],
+                                    actualResult.ToString(),
+                                    "FAILED: Did not receive expected data");
+
                                 actualResult.Clear();
                             }
                         }
