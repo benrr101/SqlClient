@@ -1085,6 +1085,15 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
+        public static void RunNonQuery(SqlConnection connection, string commandText)
+        {
+            using SqlCommand cmd = connection.CreateCommand();
+            cmd.CommandType = CommandType.Text;
+            cmd.CommandText = commandText;
+
+            cmd.ExecuteNonQuery();
+        }
+
         public static DataTable RunQuery(string connectionString, string sql)
         {
             DataTable result = null;
