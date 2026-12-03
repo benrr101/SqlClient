@@ -62,9 +62,13 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests.AlwaysEncrypted
                     functionConnection.Open();
                     _connections.Add(functionConnection);
 
-                    _databaseObjects.Add(ScalarFunction.WithName(functionConnection, UdfName,
+                    _databaseObjects.Add(new ScalarFunction(
+                        functionConnection,
+                        UdfName,
                         $"() RETURNS INT AS \n BEGIN \n RETURN (SELECT c1 FROM [{tableName}] WHERE c1 IS NULL)\n END"));
-                    _databaseObjects.Add(ScalarFunction.WithName(functionConnection, UdfNameNotNull,
+                    _databaseObjects.Add(new ScalarFunction(
+                        functionConnection,
+                        UdfNameNotNull,
                         $"() RETURNS INT AS \n BEGIN \n RETURN (SELECT c1 FROM [{tableName}] WHERE c1 IS NOT NULL)\n END"));
                 }
             }

@@ -28,8 +28,8 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
             {
                 dstConn.Open();
 
-                using Table srcTableObject = Table.WithName(dstConn, srctable, "([col 1] int primary key, [col 2] text)");
-                using Table dstTableObject = Table.WithName(dstConn, dstTable, "([col 1] int primary key, [col 2] text)");
+                using Table srcTableObject = new(dstConn, srctable, "([col 1] int primary key, [col 2] text)");
+                using Table dstTableObject = new(dstConn, dstTable, "([col 1] int primary key, [col 2] text)");
 
                 Helpers.TryExecute(dstCmd, "insert into " + srctable + " values (33, 'Michael')");
 

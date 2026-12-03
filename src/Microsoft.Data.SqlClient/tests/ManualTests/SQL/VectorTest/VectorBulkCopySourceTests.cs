@@ -341,7 +341,8 @@ public sealed class VectorBulkCopySourceTests
     public async Task Utf8TextSourceAcrossDatabases(bool useAsync)
     {
         using SqlConnection destination = new(DataTestUtility.VectorFloat16ConnectionString);
-        using Table target = Table.WithName(destination,
+        using Table target = new(
+            destination,
             $"[dbo].[VectorUtf8_{Guid.NewGuid():N}]",
             "(Id int NOT NULL, VectorData vector(2000, float16) NULL)");
         SqlConnectionStringBuilder sourceBuilder = new(DataTestUtility.VectorFloat16ConnectionString)
