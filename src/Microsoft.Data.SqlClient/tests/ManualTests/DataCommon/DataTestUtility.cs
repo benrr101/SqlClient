@@ -1104,6 +1104,20 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             return result;
         }
 
+        public static DataTable RunQuery(SqlConnection connection, string commandText)
+        {
+            using SqlCommand command = connection.CreateCommand();
+            command.CommandType = CommandType.Text;
+            command.CommandText = commandText;
+
+            using SqlDataReader reader = command.ExecuteReader();
+
+            DataTable result = new DataTable();
+            result.Load(reader);
+
+            return result;
+        }
+
         public static void DropFunction(SqlConnection sqlConnection, string funcName)
         {
             using (SqlCommand cmd = new SqlCommand(string.Format("IF EXISTS (SELECT * FROM sys.objects WHERE name = '{0}') \n DROP FUNCTION {0}", funcName), sqlConnection))
