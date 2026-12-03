@@ -29,10 +29,22 @@ public sealed class RollbackTransaction : IDisposable
     /// </summary>
     public SqlTransaction Transaction { get; }
 
+    /// <summary>
+    /// Implicit conversion operator that allows <see cref="RollbackTransaction"/> to be treated
+    /// as a <see cref="SqlTransaction"/> in parameters, etc.
+    /// </summary>
+    public static implicit operator SqlTransaction(RollbackTransaction txn) => txn.Transaction;
+
     /// <inheritdoc/>
     public void Dispose()
     {
-        Transaction.Rollback();
-        Transaction.Dispose();
+        try
+        {
+            Transaction.Rollback();
+        }
+        finally
+        {
+            Transaction.Dispose();
+        }
     }
 }
