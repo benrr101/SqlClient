@@ -422,7 +422,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 columnsSql.Append(pair.Key);
                 valuesSql.Append(paramName);
 
-                // @TODO: this can be written much more consisely with a string.join
+                // @TODO: this can be written much more concisely with a string.join
                 columnsSql.Append(",");
                 valuesSql.Append(",");
 

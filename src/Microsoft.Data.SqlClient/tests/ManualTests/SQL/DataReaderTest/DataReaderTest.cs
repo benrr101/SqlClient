@@ -1045,7 +1045,7 @@ deallocate c";
                     $"  [Name] NVARCHAR(40) NULL," +
                     $"  [Value] NVARCHAR(MAX) NULL" +
                     $")";
-                using Table testTable = new Table(cn, "drt_akwardlength", tableDefinition);
+                using Table testTable = new Table(cn, "drt_awkwardlength", tableDefinition);
 
                 // - Insert some data into the test table
                 using (SqlCommand insertCommand = cn.CreateCommand())
