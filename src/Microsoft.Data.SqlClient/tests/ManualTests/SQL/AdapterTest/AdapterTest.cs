@@ -1290,7 +1290,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 using (SqlCommand cmd = connection.CreateCommand())
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.CommandText = "nonexistant_sproc_name";
+                    cmd.CommandText = "nonexistent_sproc_name";
 
                     string errorMessage = string.Format(SystemDataResourceManager.Instance.ADP_NoStoredProcedureExists, cmd.CommandText);
                     AssertUtilities.Throws<InvalidOperationException>(

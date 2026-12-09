@@ -106,7 +106,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 "  SET @p4 = '9999-12-31 15:59:59.997 -08:00'";
             using StoredProcedure testSproc = new StoredProcedure(conn, "dtt_readerparamsproc", testSprocDefinition);
 
-            // - Create test stored procedute that sets all parameters to null
+            // - Create test stored procedure that sets all parameters to null
             const string testSprocDefinitionNull =
                 "(@p0 DATETIME OUTPUT, @p1 DATE OUTPUT, @p2 TIME(7) OUTPUT, @p3 DATETIME2(3) OUTPUT, @p4 DATETIMEOFFSET OUTPUT) " +
                 "AS " +

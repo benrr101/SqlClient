@@ -344,7 +344,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             string textType = nvarchar ? "NVARCHAR" : "VARCHAR";
             using Table testTable = new Table(conn, "sip_textsproc", $"(id INT, blob {textType}(MAX))");
 
-            // - Create insertion sproc *if* sproc insert flag is enables
+            // - Create insertion sproc *if* sproc insert flag is enabled
             string testSprocDefinition =
                 $"(@blob {textType}(MAX)) " +
                 $"AS BEGIN " +
@@ -355,7 +355,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 ? new StoredProcedure(conn, "sip_textsproc", testSprocDefinition)
                 : null;
 
-            // - Set up a command for inserting based on whether spoc insert flag is enabled
+            // - Set up a command for inserting based on whether sproc insert flag is enabled
             using SqlCommand ins = conn.CreateCommand();
             if (s_useSP)
             {
