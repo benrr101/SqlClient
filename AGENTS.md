@@ -106,6 +106,11 @@ manual and functional tests, even when nearby older tests use different conventi
    outcomes, and ensure the assertions would detect a regression. Check test results to confirm the
    intended tests actually ran; skipped tests and zero matches do not establish coverage.
 
+Use [disposable database objects](.github/instructions/testing.instructions.md#disposable-database-objects)
+for tables, stored procedures, and other database objects created as test setup. Scope the fixture
+to the test or suite that owns the object. Keep DDL explicit when executing the DDL itself is part
+of the behavior under test.
+
 ### Bug Fix Workflow
 
 1. Understand the issue from the bug report
