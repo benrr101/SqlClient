@@ -70,8 +70,12 @@ public sealed class Table : DatabaseObject<string>
             using SqlCommand command = connection.CreateCommand();
             command.CommandType = CommandType.Text;
             command.CommandText =
-                $"INSERT INTO {table.Name} (EmployeeID, LastName, FirstName, Title, HireDate, City, Region, Country, ReportsTo, Photo, Notes) " +
-                $"SELECT EmployeeID, LastName, FirstName, Title, HireDate, City, Region, Country, ReportsTo, 0x151C2F0002, N'Sample employee notes' " +
+                $"INSERT INTO {table.Name} " +
+                "(EmployeeID, LastName, FirstName, Title, TitleOfCourtesy, BirthDate, HireDate, " +
+                " Address, City, Region, PostalCode, Country, HomePhone, Extension, Photo, Notes, ReportsTo, PhotoPath) " +
+                "SELECT EmployeeID, LastName, FirstName, Title, N'Dr.', DATEADD(YEAR, EmployeeID, '19500101'), HireDate, " +
+                "       N'1 Test Street', City, Region, N'00000', Country, N'555-0100', N'1000', " +
+                "       0x151C2F0002, N'Sample employee notes', ReportsTo, N'employee.bmp' " +
                 $"FROM (VALUES" +
                 $"  (1, N'Davolio', N'Nancy', N'Sales Representative', '19920501', N'Seattle', N'WA', N'USA', 2)," +
                 $"  (2, N'Fuller', N'Andrew', N'Vice President, Sales', '19920814', N'Tacoma', N'WA', N'USA', NULL)," +
