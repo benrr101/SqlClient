@@ -188,41 +188,12 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     actualResult.Clear();
                 }
             }
-        }
 
-        // GetStream
-        byte[] correctBytes = { 0x12, 0x34, 0x56, 0x78 };
-        string queryString;
-        string correctBytesAsString = "0x12345678";
-        queryString = string.Format("SELECT CAST({0} AS BINARY(20)), CAST({0} AS IMAGE), CAST({0} AS VARBINARY(20))", correctBytesAsString);
-        using (var command = provider.CreateCommand())
-        {
-            command.CommandText = queryString;
-            command.Connection = con;
-            using (var reader = command.ExecuteReader())
-            {
-                reader.Read();
-                for (int i = 0; i < reader.FieldCount; i++)
-                {
-                    byte[] buffer = new byte[256];
-                    Stream stream = reader.GetStream(i);
-                    int bytesRead = stream.Read(buffer, 0, buffer.Length);
-                    for (int j = 0; j < correctBytes.Length; j++)
-                    {
-                        Assert.True(correctBytes[j] == buffer[j], "ERROR: Bytes do not match");
-                    }
-                }
-            }
-        }
-
-        // GetTextReader
-        string[] correctStrings = { "Hello World", "\uFF8A\uFF9B\uFF70\uFF9C\uFF70\uFF99\uFF84\uFF9E" };
-        string[] collations = { "Latin1_General_CI_AS", "Japanese_CI_AS" };
-
-        for (int j = 0; j < collations.Length; j++)
-        {
-            string substring = string.Format("(N'{0}' COLLATE {1})", correctStrings[j], collations[j]);
-            queryString = string.Format("SELECT CAST({0} AS CHAR(20)), CAST({0} AS NCHAR(20)), CAST({0} AS NTEXT), CAST({0} AS NVARCHAR(20)), CAST({0} AS TEXT), CAST({0} AS VARCHAR(20))", substring);
+            // GetStream
+            byte[] correctBytes = { 0x12, 0x34, 0x56, 0x78 };
+            string queryString;
+            string correctBytesAsString = "0x12345678";
+            queryString = string.Format("SELECT CAST({0} AS BINARY(20)), CAST({0} AS IMAGE), CAST({0} AS VARBINARY(20))", correctBytesAsString);
             using (var command = provider.CreateCommand())
             {
                 command.CommandText = queryString;
@@ -232,12 +203,41 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     reader.Read();
                     for (int i = 0; i < reader.FieldCount; i++)
                     {
-                        char[] buffer = new char[256];
-                        TextReader textReader = reader.GetTextReader(i);
-                        int charsRead = textReader.Read(buffer, 0, buffer.Length);
-                        string stringRead = new string(buffer, 0, charsRead);
+                        byte[] buffer = new byte[256];
+                        Stream stream = reader.GetStream(i);
+                        int bytesRead = stream.Read(buffer, 0, buffer.Length);
+                        for (int j = 0; j < correctBytes.Length; j++)
+                        {
+                            Assert.True(correctBytes[j] == buffer[j], "ERROR: Bytes do not match");
+                        }
+                    }
+                }
+            }
 
-                        Assert.True(stringRead == (string)reader.GetValue(i), "ERROR: Strings to not match");
+            // GetTextReader
+            string[] correctStrings = { "Hello World", "\uFF8A\uFF9B\uFF70\uFF9C\uFF70\uFF99\uFF84\uFF9E" };
+            string[] collations = { "Latin1_General_CI_AS", "Japanese_CI_AS" };
+
+            for (int j = 0; j < collations.Length; j++)
+            {
+                string substring = string.Format("(N'{0}' COLLATE {1})", correctStrings[j], collations[j]);
+                queryString = string.Format("SELECT CAST({0} AS CHAR(20)), CAST({0} AS NCHAR(20)), CAST({0} AS NTEXT), CAST({0} AS NVARCHAR(20)), CAST({0} AS TEXT), CAST({0} AS VARCHAR(20))", substring);
+                using (var command = provider.CreateCommand())
+                {
+                    command.CommandText = queryString;
+                    command.Connection = con;
+                    using (var reader = command.ExecuteReader())
+                    {
+                        reader.Read();
+                        for (int i = 0; i < reader.FieldCount; i++)
+                        {
+                            char[] buffer = new char[256];
+                            TextReader textReader = reader.GetTextReader(i);
+                            int charsRead = textReader.Read(buffer, 0, buffer.Length);
+                            string stringRead = new string(buffer, 0, charsRead);
+
+                            Assert.True(stringRead == (string)reader.GetValue(i), "ERROR: Strings to not match");
+                        }
                     }
                 }
             }
