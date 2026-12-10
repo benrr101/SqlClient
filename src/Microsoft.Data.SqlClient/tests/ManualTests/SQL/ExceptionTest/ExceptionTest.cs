@@ -6,8 +6,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
+using Microsoft.Data.SqlClient.TestCommon;
+using Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 using Microsoft.Data.SqlClient.Tests.Common;
 using Xunit;
 
@@ -51,7 +54,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
-        private static bool EmployeesTableHasFullTextIndex()
+        private static bool IsFullTextSearchAvailable()
         {
             // Test case not supported on Azure Synapse.
             if (DataTestUtility.TCPConnectionString == null || DataTestUtility.IsAzureSynapse)
@@ -63,17 +66,22 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             using (SqlCommand cmd = conn.CreateCommand())
             {
                 conn.Open();
-                string db = conn.DataSource;
-                cmd.CommandText = $"SELECT object_id FROM sys.fulltext_indexes WHERE object_id = object_id('{db}.dbo.Employees')";
+                cmd.CommandText = "SELECT FULLTEXTSERVICEPROPERTY('IsFullTextInstalled')";
 
-                return (cmd.ExecuteScalar() != null);
+                return cmd.ExecuteScalar() is 1;
             }
         }
 
-        // TODO Synapse: Remove dependency from Northwind database.
-        [ConditionalFact(nameof(EmployeesTableHasFullTextIndex))]
-        public static void WarningsBeforeRowsTest()
+        // Synapse does not support full-text indexes.
+        [ConditionalFact(nameof(IsFullTextSearchAvailable))]
+        public static async Task WarningsBeforeRowsTest()
         {
+            using SqlConnection sqlConnection = DataTestUtility.CreateConnection();
+            sqlConnection.Open();
+            using FullTextCatalog catalog = new(sqlConnection);
+            using Table employees = Table.CreateNorthwindEmployees(sqlConnection);
+            await CreateEmployeeFullTextIndexAsync(sqlConnection, employees, catalog);
+
             bool hitWarnings = false;
 
             int iteration = 0;
@@ -88,9 +96,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 };
 
             SqlInfoMessageEventHandler handler = new SqlInfoMessageEventHandler(warningCallback);
-            SqlConnection sqlConnection = DataTestUtility.CreateConnection();
             sqlConnection.InfoMessage += handler;
-            sqlConnection.Open();
             foreach (string orderClause in new string[] { "", " order by FirstName" })
             {
                 foreach (bool messagesOnErrors in new bool[] { true, false })
@@ -100,7 +106,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     sqlConnection.FireInfoMessageEventOnUserErrors = messagesOnErrors;
 
                     // These queries should return warnings because AND here is a noise word.
-                    SqlCommand cmd = new SqlCommand("select FirstName from Employees where contains(FirstName, '\"Anne AND\"')" + orderClause, sqlConnection);
+                    using SqlCommand cmd = new SqlCommand($"select FirstName from {employees.Name} where contains(FirstName, '\"Anne AND\"')" + orderClause, sqlConnection);
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
                         Assert.True(reader.HasRows, "FAILED: SqlDataReader.HasRows is not correct (should be TRUE)");
@@ -115,7 +121,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     }
                     hitWarnings = false;
 
-                    cmd.CommandText = "select FirstName from Employees where contains(FirstName, '\"NotARealPerson AND\"')" + orderClause;
+                    cmd.CommandText = $"select FirstName from {employees.Name} where contains(FirstName, '\"NotARealPerson AND\"')" + orderClause;
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
                         Assert.False(reader.HasRows, "FAILED: SqlDataReader.HasRows is not correct (should be FALSE)");
@@ -130,7 +136,61 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     }
                 }
             }
-            sqlConnection.Close();
+            sqlConnection.InfoMessage -= handler;
+        }
+
+        private static async Task CreateEmployeeFullTextIndexAsync(
+            SqlConnection connection, Table employees, FullTextCatalog catalog)
+        {
+            using SqlCommand command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT QUOTENAME(name) FROM sys.indexes " +
+                "WHERE object_id = OBJECT_ID(@tableName) AND is_primary_key = 1";
+            command.Parameters.AddWithValue("@tableName", employees.Name);
+            string keyIndex = (string)command.ExecuteScalar();
+            command.Parameters.Clear();
+
+            command.CommandText =
+                $"CREATE FULLTEXT INDEX ON {employees.Name} (FirstName LANGUAGE 1033) " +
+                $"KEY INDEX {keyIndex} ON {catalog.Name} WITH STOPLIST = SYSTEM";
+            command.ExecuteNonQuery();
+
+            // Population is asynchronous. Wait for all fixture rows to be indexed.
+            command.CommandText =
+                "SELECT CASE WHEN CONVERT(INT, OBJECTPROPERTYEX(OBJECT_ID(@tableName), " +
+                $"'TableFulltextItemCount')) = (SELECT COUNT(*) FROM {employees.Name}) THEN 1 ELSE 0 END";
+            command.Parameters.AddWithValue("@tableName", employees.Name);
+            TimeSpan timeout = TimeSpan.FromSeconds(30);
+            Stopwatch elapsed = Stopwatch.StartNew();
+            while ((int)await command.ExecuteScalarAsync() == 0)
+            {
+                Assert.True(elapsed.Elapsed < timeout, "The employee full-text index did not populate.");
+                await Task.Delay(100);
+            }
+        }
+
+        private sealed class FullTextCatalog : DatabaseObject
+        {
+            public FullTextCatalog(SqlConnection connection)
+                : base(connection, NameUtilities.GenerateShortName("EmployeeFullText"),
+                    CreateCatalog, DropCatalog)
+            {
+            }
+
+            private static void CreateCatalog(ConstructionState state)
+            {
+                using SqlCommand command = new($"CREATE FULLTEXT CATALOG {state.EscapedName}", state.Connection);
+                command.ExecuteNonQuery();
+            }
+
+            private static void DropCatalog(ConstructionState state)
+            {
+                using SqlCommand command = new(
+                    "IF EXISTS (SELECT 1 FROM sys.fulltext_catalogs WHERE name = @name) " +
+                    $"DROP FULLTEXT CATALOG {state.EscapedName}", state.Connection);
+                command.Parameters.AddWithValue("@name", state.UnescapedName);
+                command.ExecuteNonQuery();
+            }
         }
 
         [Theory]
