@@ -26,7 +26,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         private const string execReaderFailedMessage = "ExecuteReader requires an open and available Connection. The connection's current state is closed.";
         private const string warningNoiseMessage = "The full-text search condition contained noise word(s).";
         private const string warningInfoMessage = "Test of info messages";
-        private const string orderIdQuery = "select orderid from orders where orderid < 10250";
+        private const string probeQuery = "SELECT 1";
 
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup))]
         public static void WarningTest()
@@ -417,7 +417,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             {
                 using (SqlCommand command = sqlConnection.CreateCommand())
                 {
-                    command.CommandText = orderIdQuery;
+                    command.CommandText = probeQuery;
                     VerifyConnectionFailure<InvalidOperationException>(() => command.ExecuteReader(), execReaderFailedMessage);
                 }
             }
@@ -446,7 +446,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 VerifyConnectionFailure<SqlException>(() => sqlConnection.Open(), sqlsvrBadConn, VerifyException);
 
                 // Test 2
-                using (SqlCommand command = new SqlCommand(orderIdQuery, sqlConnection))
+                using (SqlCommand command = new SqlCommand(probeQuery, sqlConnection))
                 {
                     VerifyConnectionFailure<InvalidOperationException>(() => command.ExecuteReader(), execReaderFailedMessage);
                 }
@@ -528,7 +528,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 sqlConnection.Open();
                 using (SqlCommand command = sqlConnection.CreateCommand())
                 {
-                    command.CommandText = orderIdQuery;
+                    command.CommandText = probeQuery;
                     command.ExecuteReader();
                 }
             }

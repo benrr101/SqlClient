@@ -103,7 +103,6 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             Assert.Equal(2, table2.Rows.Count);
         }
 
-        // TODO Synapse: Remove Northwind dependency by creating required tables in setup.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         // https://github.com/dotnet/SqlClient/issues/4135
         [Trait("category", "flaky")]
@@ -154,21 +153,28 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             Assert.Equal(expectedAttempts, retryCount);
         }
 
-        // TODO Synapse: Remove Northwind dependency by creating required tables in setup.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void PrepUnprepTest()
         {
             // share the connection
             using (SqlConnection connection = DataTestUtility.CreateConnection())
-            using (SqlCommand cmd = new SqlCommand("select * from shippers", connection))
+            using (SqlCommand cmd = connection.CreateCommand())
             using (SqlDataAdapter sqlAdapter = new SqlDataAdapter())
             {
                 cmd.Connection.Open();
+                using Table orders = Table.CreateNorthwindOrders(connection, rowCount: 2);
+
+                using Table shippers = new(connection, "PrepShippers",
+                    "(ShipperID INT PRIMARY KEY, CompanyName NVARCHAR(40), Phone NVARCHAR(24))");
+                using (SqlCommand seed = new($"INSERT INTO {shippers.Name} VALUES (1, N'First', N'555-0101'), (2, N'Second', N'555-0102'), (3, N'Third', N'555-0103')", connection))
+                {
+                    seed.ExecuteNonQuery();
+                }
 
                 DataSet dataSet = new DataSet();
                 sqlAdapter.TableMappings.Add("Table", "shippers");
 
-                cmd.CommandText = "Select * from shippers";
+                cmd.CommandText = $"Select * from {shippers.Name}";
                 sqlAdapter.SelectCommand = cmd;
                 sqlAdapter.Fill(dataSet);
                 AssertUtilities.Equals(3, dataSet.Tables[0].Rows.Count, "Exec1: Unexpected number of shipper rows.");
@@ -178,7 +184,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 AssertUtilities.Equals(3, dataSet.Tables[0].Rows.Count, "Exec2: Unexpected number of shipper rows.");
 
                 dataSet.Reset();
-                cmd.CommandText = "select * from shippers where shipperId < 3";
+                cmd.CommandText = $"select * from {shippers.Name} where shipperId < 3";
                 sqlAdapter.Fill(dataSet);
                 AssertUtilities.Equals(2, dataSet.Tables[0].Rows.Count, "Exec3: Unexpected number of shipper rows.");
 
@@ -187,7 +193,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 sqlAdapter.Fill(dataSet);
                 AssertUtilities.Equals(2, dataSet.Tables[0].Rows.Count, "Exec4: Unexpected number of shipper rows.");
 
-                cmd.CommandText = "select * from shippers";
+                cmd.CommandText = $"select * from {shippers.Name}";
                 cmd.Prepare();
 
                 int i = 0;
@@ -202,7 +208,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                 }
                 Assert.Equal(3, i);
 
-                cmd.CommandText = "select * from orders where orderid < @p1";
+                cmd.CommandText = $"select * from {orders.Name} where orderid < @p1";
                 cmd.Parameters.AddWithValue("@p1", 10250);
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
@@ -535,7 +541,6 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         }
 
         // Synapse: The RETURN statement can only be used in user-defined functions.
-        // @TODO: Synapse - remove dependency on Northwind database
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void ParameterTest_InOut()
         {
@@ -543,9 +548,14 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             using (SqlDataAdapter sqlAdapter = new SqlDataAdapter())
             {
                 conn.Open();
+                using Table shippers = new(conn, "ParameterShippers", "(ShipperID INT PRIMARY KEY)");
+                using (SqlCommand seed = new($"INSERT INTO {shippers.Name} VALUES (1), (2)", conn))
+                {
+                    seed.ExecuteNonQuery();
+                }
 
                 // - Create sproc for test
-                const string sprocDefinition =
+                string sprocDefinition =
                     "(" +
                     "  @in INT," +
                     "  @inout INT OUTPUT," +
@@ -555,7 +565,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
                     "    @inout = (@in + @inout)," +
                     "    @out = 'Success!';" +
                     "  SELECT *" +
-                    "    FROM shippers" +
+                    $"    FROM {shippers.Name}" +
                     "    WHERE ShipperID = @in;" +
                     "  RETURN(42);";
                 using StoredProcedure sproc = new StoredProcedure(conn, "at_pinout", sprocDefinition);
@@ -1175,7 +1185,6 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             VerifyUpdateRow(adapterVerify, dataSetVerify, 0, tableName);
         }
 
-        // @TODO: Synapse: Remove dependency on northwind tables
         // @TODO: Split up these tests.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void TestDeriveParameters()
@@ -1184,23 +1193,9 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             {
                 connection.Open();
 
-                using Table employees = Table.CreateNorthwindEmployees(connection, seedData: false);
-
-                // - Create test sproc
-                string sprocDefinition =
+                const string sprocDefinition =
                     "(@Beginning_Date DATETIME, @Ending_Date DATETIME) " +
-                    "AS " +
-                    "SELECT" +
-                    "  Employees.Country," +
-                    "  Employees.LastName," +
-                    "  Employees.FirstName," +
-                    "  Orders.ShippedDate," +
-                    "  Orders.OrderID," +
-                    "  \"Order Subtotals\".Subtotal AS SaleAmount " +
-                    $"FROM {employees.Name} AS Employees" +
-                    "  INNER JOIN (Orders INNER JOIN \"Order Subtotals\" ON Orders.OrderID = \"Order Subtotals\".OrderID)" +
-                    "    ON Employees.EmployeeID = Orders.EmployeeID " +
-                    "WHERE Orders.ShippedDate BETWEEN @Beginning_Date AND @Ending_Date";
+                    "AS SELECT @Beginning_Date, @Ending_Date";
                 using StoredProcedure sproc = new StoredProcedure(connection, "at_deriveparams", sprocDefinition);
 
                 using (SqlCommand cmd = connection.CreateCommand())
@@ -1357,7 +1352,9 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             using SqlConnection connection = DataTestUtility.CreateConnection();
             connection.Open();
 
-            using SqlDataAdapter dataAdapter = new SqlDataAdapter("SELECT * FROM dbo.Customers", connection);
+            using Table customers = new(connection, "CommandBuilderCustomers",
+                "(CustomerID NCHAR(5) PRIMARY KEY, CompanyName NVARCHAR(40) NOT NULL)");
+            using SqlDataAdapter dataAdapter = new($"SELECT * FROM {customers.Name}", connection);
             using SqlCommandBuilder commandBuilder = new SqlCommandBuilder(dataAdapter);
 
             // Act
