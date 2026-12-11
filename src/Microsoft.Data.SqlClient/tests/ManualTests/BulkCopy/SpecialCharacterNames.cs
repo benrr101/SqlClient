@@ -32,6 +32,7 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
             using (SqlConnection dstConn = new SqlConnection(dstConstr))
             {
                 dstConn.Open();
+                using Table orders = Table.CreateNorthwindOrders(dstConn);
 
                 // The table is not currently created inside the schema, but it is declared second so
                 // that it is dropped first regardless: a schema cannot be dropped while it still
@@ -40,7 +41,7 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
                 using Table table = new(dstConn, dstTable, "(orderid int, customerid nchar(5))");
 
                 using (SqlConnection srcConn = new SqlConnection(srcConstr))
-                using (SqlCommand srcCmd = new SqlCommand("select top 2 orderid, customerid from orders", srcConn))
+                using (SqlCommand srcCmd = new SqlCommand($"select top 2 orderid, customerid from {orders.Name}", srcConn))
                 {
                     srcConn.Open();
 
