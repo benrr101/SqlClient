@@ -15,7 +15,6 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
     [Trait("Set", "2")]
     public class OrderHintAsync
     {
-        private static readonly string sourceTable = "Customers";
         private static readonly string initialQueryTemplate = "create table {0} (CustomerID nvarchar(50), CompanyName nvarchar(50), ContactName nvarchar(50)); CREATE CLUSTERED INDEX IX_Test_Table_Customer_ID ON {0} (CustomerID DESC)";
         private static readonly string initialQueryTemplate2 = "create table {0} (LastName nvarchar(50), FirstName nvarchar(50))";
         private static readonly string sourceQueryTemplate = "SELECT CustomerID, CompanyName, ContactName FROM {0}";
@@ -36,15 +35,16 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
 
         public static async Task TestAsync(string connStr, string dstTable, string dstTable2)
         {
-            string sourceQuery = string.Format(sourceQueryTemplate, sourceTable);
             string initialQuery = string.Format(initialQueryTemplate, dstTable);
             string initialQuery2 = string.Format(initialQueryTemplate2, dstTable2);
-            string getRowCountQuery = string.Format(getRowCountQueryTemplate, sourceTable);
 
             using (SqlConnection dstConn = new SqlConnection(connStr))
             using (SqlCommand dstCmd = dstConn.CreateCommand())
             {
                 await dstConn.OpenAsync();
+                using Table source = Helpers.CreateOrderHintSource(dstConn);
+                string sourceQuery = string.Format(sourceQueryTemplate, source.Name);
+                string getRowCountQuery = string.Format(getRowCountQueryTemplate, source.Name);
                 using Table employees = Table.CreateNorthwindEmployees(dstConn);
                 string sourceQuery2 = string.Format(sourceQueryTemplate2, employees.Name);
                 string getRowCountQuery2 = string.Format(getRowCountQueryTemplate, employees.Name);
