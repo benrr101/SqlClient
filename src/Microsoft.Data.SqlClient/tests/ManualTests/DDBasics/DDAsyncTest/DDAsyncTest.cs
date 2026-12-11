@@ -25,6 +25,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         /// </summary>
         [Trait("category", "flaky")]
         [Trait("category", "probation")]
+        // Synapse: The reader fixture uses an enforced primary key and a table value constructor.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void ExecuteCommand_WithNewConnection_ShouldPerformAsyncByDefault()
         {

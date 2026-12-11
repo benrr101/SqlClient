@@ -20,6 +20,8 @@ namespace Microsoft.Data.SqlClient.ManualTests.BulkCopy
         private static readonly string sourceQueryTemplate = "SELECT CustomerID, CompanyName, ContactName FROM {0}";
         private static readonly string sourceQueryTemplate2 = "SELECT LastName, FirstName FROM {0}";
         private static readonly string getRowCountQueryTemplate = "SELECT COUNT(*) FROM {0}";
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
+        // The destination setup also adds a clustered index to a table created with a default columnstore index.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void Test()
         {

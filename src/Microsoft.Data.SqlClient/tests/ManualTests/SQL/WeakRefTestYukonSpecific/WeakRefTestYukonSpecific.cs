@@ -19,6 +19,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
         [ActiveIssue("6643", TestPlatforms.AnyUnix)]
         [Trait("category", "flaky")]
+        // Synapse: The MARS reader fixture uses an enforced primary key and a multi-row VALUES insert.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void TestReaderMars()
         {

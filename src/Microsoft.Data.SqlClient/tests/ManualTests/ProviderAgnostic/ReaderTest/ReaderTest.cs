@@ -16,6 +16,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
     [Trait("Set", "3")]
     public static class ReaderTest
     {
+        // Synapse: The Employees fixture uses IMAGE and NTEXT. The reader also tests casts to IMAGE,
+        // TEXT, and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void TestMain()
         {

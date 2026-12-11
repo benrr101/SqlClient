@@ -58,6 +58,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             InitDataValues();
         }
 
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void SimpleFillTest()
         {
@@ -103,6 +104,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             Assert.Equal(2, table2.Rows.Count);
         }
 
+        // Synapse: The test uses WAITFOR DELAY to trigger command timeouts and retries.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         // https://github.com/dotnet/SqlClient/issues/4135
         [Trait("category", "flaky")]
@@ -153,6 +155,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             Assert.Equal(expectedAttempts, retryCount);
         }
 
+        // Synapse: The Orders and shipper fixtures use enforced primary keys and table value constructors.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void PrepUnprepTest()
         {
@@ -540,7 +543,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
-        // Synapse: The RETURN statement can only be used in user-defined functions.
+        // Synapse: The procedure uses RETURN to set a return value, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void ParameterTest_InOut()
         {
@@ -637,6 +640,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void UpdateTest()
         {
@@ -708,6 +712,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
 
         // these next texts verify that 'bulk' operations work.  If each command type modifies more than three rows, then we do a Prep/Exec instead of
         // adhoc ExecuteSql.
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void BulkUpdateTest()
         {
@@ -1003,6 +1008,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         }
 
         // AutoGen test
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void AutoGenUpdateTest()
         {
@@ -1109,6 +1115,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         // These next tests verify that 'bulk' operations work.
         // If each command type modifies more than three rows, then we do a Prep/Exec instead of
         // adhoc ExecuteSql.
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void AutoGenBulkUpdateTest()
         {
@@ -1186,6 +1193,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         }
 
         // @TODO: Split up these tests.
+        // Synapse: DeriveParameters calls sys.sp_procedure_params_100_managed. Support for this
+        // procedure and its @RETURN_VALUE metadata is unverified on dedicated SQL pools.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public void TestDeriveParameters()
         {

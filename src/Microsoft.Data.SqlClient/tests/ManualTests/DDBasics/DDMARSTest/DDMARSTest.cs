@@ -11,6 +11,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
     [Trait("Set", "3")]
     public static class DDMARSTest
     {
+        // Synapse: The Orders and customer fixtures use enforced primary keys. The customer fixture also
+        // uses a multi-row VALUES insert.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void TestMain()
         {
