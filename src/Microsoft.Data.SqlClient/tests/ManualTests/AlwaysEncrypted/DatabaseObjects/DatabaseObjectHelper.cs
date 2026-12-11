@@ -43,7 +43,7 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
-    public static Table GetAeErrorMessageTestTable(SqlConnection conn, string namePrefix, ColumnEncryptionKey cek)
+    public static Table GetBulkCopyAeErrorMessageTestTable(SqlConnection conn, string namePrefix, ColumnEncryptionKey cek)
     {
         string encryptionType = GetEncryptionType(false);
         string tableDefinition =
@@ -53,6 +53,15 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
+    public static Table GetBulkCopyAeTestTable(SqlConnection conn, string namePrefix, ColumnEncryptionKey cek)
+    {
+        string encryptionType = GetEncryptionType(false);
+        string tableDefinition =
+            $"(" +
+            $"  {GetEncryptedColumnCollated("c1", "VARCHAR(2000)", cek, encryptionType)}" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
 
     private static string GetEncryptedColumn(string name, string type, ColumnEncryptionKey cek, string encryptionType)
     {
