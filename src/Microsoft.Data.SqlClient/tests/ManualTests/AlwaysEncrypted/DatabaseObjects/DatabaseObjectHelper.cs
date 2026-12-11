@@ -5,9 +5,9 @@
 using Microsoft.Data.SqlClient.ManualTesting.Tests;
 using Microsoft.Data.SqlClient.TestCommon.DatabaseObjects;
 
-namespace Microsoft.Data.SqlClient.ManualTests.AlwaysEncrypted.TestFixtures;
+namespace Microsoft.Data.SqlClient.ManualTests.AlwaysEncrypted.DatabaseObjects;
 
-public static class AkvDatabaseObjectHelper
+public static class DatabaseObjectHelper
 {
     private const string ColumnEncryptionAlgorithmName = @"AEAD_AES_256_CBC_HMAC_SHA_256";
 
