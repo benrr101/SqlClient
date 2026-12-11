@@ -19,24 +19,9 @@ public static class DatabaseObjectHelper
     {
         string tableDefinition =
             $"(" +
-            $"  [CustomerId] INT" +
-            $"    ENCRYPTED WITH (" +
-            $"      COLUMN_ENCRYPTION_KEY = {cek1.Name}," +
-            $"      ENCRYPTION_TYPE = DETERMINISTIC," +
-            $"      ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
-            $"    )," +
-            $"  [FirstName] NVARCHAR(50) COLLATE Latin1_General_BIN2" +
-            $"    ENCRYPTED WITH (" +
-            $"      COLUMN_ENCRYPTION_KEY = {cek2.Name}," +
-            $"      ENCRYPTION_TYPE = DETERMINISTIC," +
-            $"      ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
-            $"    )," +
-            $"  [LastName] NVARCHAR(50) COLLATE Latin1_General_BIN2" +
-            $"    ENCRYPTED WITH (" +
-            $"      COLUMN_ENCRYPTION_KEY = {cek2.Name}," +
-            $"      ENCRYPTION_TYPE = DETERMINISTIC," +
-            $"      ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
-            $"    )" +
+            $"  {GetEncryptedColumn("CustomerId", "INT", cek1, "DETERMINISTIC")}," +
+            $"  {GetEncryptedColumnCollated("FirstName", "NVARCHAR(50)", cek2, "DETERMINISTIC")}," +
+            $"  {GetEncryptedColumnCollated("LastName", "NVARCHAR(50)", cek2, "DETERMINISTIC")}" +
             $")";
         return new Table(conn, namePrefix, tableDefinition);
     }
@@ -48,34 +33,54 @@ public static class DatabaseObjectHelper
         ColumnEncryptionKey cek2,
         bool useDeterministicEncryption)
     {
-        string encryptionType = useDeterministicEncryption
+        string encryptionType = GetEncryptionType(useDeterministicEncryption);
+        string tableDefinition =
+            $"(" +
+            $"  {GetEncryptedColumn("CustomerId", "INT", cek1, encryptionType)}," +
+            $"  {GetEncryptedColumnCollated("FirstName", "NVARCHAR(50)", cek2, encryptionType)}," +
+            $"  {GetEncryptedColumnCollated("LastName", "NVARCHAR(50)", cek2, encryptionType)}" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
+    public static Table GetAeErrorMessageTestTable(SqlConnection conn, string namePrefix, ColumnEncryptionKey cek)
+    {
+        string encryptionType = GetEncryptionType(false);
+        string tableDefinition =
+            $"(" +
+            $"  {GetEncryptedColumn("c1", "INT", cek, encryptionType)}" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
+
+    private static string GetEncryptedColumn(string name, string type, ColumnEncryptionKey cek, string encryptionType)
+    {
+        return $"[{name}] {type} ENCRYPTED WITH (" +
+               $"  COLUMN_ENCRYPTION_KEY = {cek.Name}," +
+               $"  ENCRYPTION_TYPE = {encryptionType}," +
+               $"  ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
+               $")";
+    }
+
+    private static string GetEncryptedColumnCollated(string name, string type, ColumnEncryptionKey cek, string encryptionType)
+    {
+        return $"[{name}] {type} COLLATE Latin1_General_BIN2" +
+               $"  ENCRYPTED WITH (" +
+               $"    COLUMN_ENCRYPTION_KEY = {cek.Name}," +
+               $"    ENCRYPTION_TYPE = {encryptionType}," +
+               $"    ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
+               $"  )";
+    }
+
+    private static string GetEncryptionType(bool useDeterministicEncryption)
+    {
+        // GOTCHA: Even if useDeterministicEncryption is false, it'll still be deterministic if
+        // we're not running test on enclave.
+        return useDeterministicEncryption
             ? "DETERMINISTIC"
             : DataTestUtility.EnclaveEnabled
                 ? "RANDOMIZED"
-                : "DETERMINISTIC"; // GOTCHA: Even if useDeterministicEncryption is false, it'll
-                                   // still be deterministic if we're not running test on enclave.
-
-       string tableDefinition =
-           $"(" +
-           $"  [CustomerId] INT" +
-           $"    ENCRYPTED WITH (" +
-           $"      COLUMN_ENCRYPTION_KEY = {cek1.Name}," +
-           $"      ENCRYPTION_TYPE = {encryptionType}," +
-           $"      ALGORITHM = '{ColumnEncryptionAlgorithmName}" +
-           $"    )," +
-           $"  [FirstName] NVARCHAR(50) COLLATE Latin1_General_BIN2" +
-           $"    ENCRYPTED WITH (" +
-           $"      COLUMN_ENCRYPTION_KEY = {cek2.Name}," +
-           $"      ENCRYPTION_TYPE = {encryptionType}," +
-           $"      ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
-           $"    )," +
-           $"  [LastName] NVARCHAR(50) COLLATE Latin1_General_BIN2" +
-           $"    ENCRYPTED WITH (" +
-           $"      COLUMN_ENCRYPTION_KEY = {cek2.Name}," +
-           $"      ENCRYPTION_TYPE = {encryptionType}," +
-           $"      ALGORITHM = '{ColumnEncryptionAlgorithmName}'" +
-           $"    )" +
-           $")";
-       return new Table(conn, namePrefix, tableDefinition);
+                : "DETERMINISTIC";
     }
 }
