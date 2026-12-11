@@ -14,7 +14,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
     [Trait("Set", "1")]
     public static class XmlReaderAsyncTest
     {
-        // Synapse: Parse error at line: 1, column: 29: Incorrect syntax near 'FOR'.
+        // Synapse: Dedicated SQL pools do not support FOR XML AUTO, XMLDATA.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void ExecuteTest()
         {
@@ -44,7 +44,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
-        // Synapse: Parse error at line: 1, column: 29: Incorrect syntax near 'FOR'.
+        // Synapse: Dedicated SQL pools do not support FOR XML AUTO, XMLDATA.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void ExceptionTest()
         {
@@ -79,7 +79,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
-        // Synapse: Parse error at line: 1, column: 29: Incorrect syntax near 'FOR'.
+        // Synapse: Dedicated SQL pools do not support FOR XML AUTO, XMLDATA.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static async Task MoveToContentAsyncTest()
         {

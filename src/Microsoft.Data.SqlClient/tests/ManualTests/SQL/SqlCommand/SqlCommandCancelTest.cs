@@ -20,7 +20,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         private static readonly string tcp_connStr = (new SqlConnectionStringBuilder(DataTestUtility.TCPConnectionString) { PacketSize = 512 }).ConnectionString;
         private static readonly string np_connStr = (new SqlConnectionStringBuilder(DataTestUtility.NPConnectionString) { PacketSize = 512 }).ConnectionString;
 
-        // Synapse: WAITFOR not supported + ';' not supported
+        // Synapse: Dedicated SQL pools do not support the WAITFOR DELAY used to hold the command open.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void PlainCancelTest_Tcp() =>
             PlainCancel(tcp_connStr);
@@ -30,7 +30,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         public static void PlainCancelTest_NamedPipe() =>
             PlainCancel(np_connStr);
 
-        // Synapse: WAITFOR not supported + ';' not supported
+        // Synapse: Dedicated SQL pools do not support the WAITFOR DELAY used to hold the command open.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void PlainCancelTest_TcpMars() =>
             PlainCancel((new SqlConnectionStringBuilder(tcp_connStr) { MultipleActiveResultSets = true }).ConnectionString);
@@ -40,7 +40,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         public static void PlainCancelTest_NamedPipeMars() =>
             PlainCancel((new SqlConnectionStringBuilder(np_connStr) { MultipleActiveResultSets = true }).ConnectionString);
 
-        // Synapse: WAITFOR not supported + ';' not supported
+        // Synapse: Dedicated SQL pools do not support the WAITFOR DELAY used to hold the command open.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void PlainCancelTestAsync_Tcp() =>
             PlainCancelAsync(tcp_connStr);
@@ -50,7 +50,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         public static void PlainCancelTestAsync_NamedPipe() =>
             PlainCancelAsync(np_connStr);
 
-        // Synapse: WAITFOR not supported + ';' not supported.
+        // Synapse: Dedicated SQL pools do not support the WAITFOR DELAY used to hold the command open.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void PlainCancelTestAsync_TcpMars() =>
             PlainCancelAsync((new SqlConnectionStringBuilder(tcp_connStr) { MultipleActiveResultSets = true }).ConnectionString);
@@ -100,7 +100,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             }
         }
 
-        // Synapse: WAITFOR not supported + ';' not supported.
+        // Synapse: Dedicated SQL pools do not support the WAITFOR DELAY used to hold the command open.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureServer))]
         public static void MultiThreadedCancel_TcpSync() =>
             MultiThreadedCancel(tcp_connStr, false);
@@ -110,7 +110,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         public static void MultiThreadedCancel_NamedPipeSync() =>
             MultiThreadedCancel(np_connStr, false);
 
-        // Synapse: WAITFOR not supported + ';' not supported.
+        // Synapse: Dedicated SQL pools do not support the WAITFOR DELAY used to hold the command open.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void MultiThreadedCancel_TcpAsync() =>
             MultiThreadedCancel(tcp_connStr, true);

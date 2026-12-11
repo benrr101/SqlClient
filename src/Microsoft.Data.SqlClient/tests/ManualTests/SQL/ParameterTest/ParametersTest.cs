@@ -171,6 +171,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
             da.Update(dt);
         }
 
+        // Synapse: The customer fixture uses an enforced primary key and a multi-row VALUES insert.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void Test_SqlParameter_Constructor()
         {

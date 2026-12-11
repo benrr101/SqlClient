@@ -13,6 +13,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
     public static class ParallelTransactionsTest
     {
         #region <<Basic Parallel Test>>
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void BasicParallelTest_shouldThrowsUnsupported()
         {
@@ -57,6 +58,7 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests
         #endregion
 
         #region <<MultipleExecutesInSameTransactionTest>>
+        // Synapse: The Employees fixture uses IMAGE and NTEXT, which dedicated SQL pools do not support.
         [ConditionalFact(typeof(DataTestUtility), nameof(DataTestUtility.AreConnStringsSetup), nameof(DataTestUtility.IsNotAzureSynapse))]
         public static void MultipleExecutesInSameTransactionTest_shouldThrowsUnsupported()
         {
