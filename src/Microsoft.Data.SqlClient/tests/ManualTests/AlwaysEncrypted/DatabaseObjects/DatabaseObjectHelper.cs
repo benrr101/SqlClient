@@ -63,6 +63,23 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
+    public static Table GetColumnDecryptErrorTestTable(
+        SqlConnection conn,
+        string namePrefix,
+        ColumnEncryptionKey cek1,
+        ColumnEncryptionKey cek2,
+        bool useDeterministicEncryption)
+    {
+        string encryptionType = GetEncryptionType(useDeterministicEncryption);
+        string tableDefinition =
+            $"(" +
+            $"  {GetEncryptedColumn("CustomerId", "INT", cek1, encryptionType)}," +
+            $"  {GetEncryptedColumnCollated("FirstName", "NVARCHAR(50)", cek2, "DETERMINISTIC")}," +
+            $"  {GetEncryptedColumnCollated("LastName", "NVARCHAR(50)", cek2, "DETERMINISTIC")}" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
     public static Table GetDateOnlyTestTable(
         SqlConnection conn,
         string namePrefix,
