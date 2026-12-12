@@ -63,6 +63,30 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
+    public static Table GetBulkCopyTruncationTable(
+        SqlConnection conn,
+        string namePrefix,
+        ColumnEncryptionKey cek,
+        string col2Type,
+        bool isEncrypted,
+        bool isCollated)
+    {
+        string col2Definition = isEncrypted
+            ? isCollated
+                ? GetEncryptedColumnCollated("col2", col2Type, cek, "RANDOMIZED")
+                : GetEncryptedColumn("col2", col2Type, cek, "RANDOMIZED")
+            : isCollated
+                ? $"{col2Type} COLLATE Latin1_General_BIN2"
+                : col2Type;
+
+        string tableDefinition =
+            $"(" +
+            $"  [c1] INT PRIMARY KEY," +
+            $"  {col2Definition}" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
     public static Table GetColumnDecryptErrorTestTable(
         SqlConnection conn,
         string namePrefix,
