@@ -63,6 +63,25 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
+    public static Table GetDateOnlyTestTable(
+        SqlConnection conn,
+        string namePrefix,
+        ColumnEncryptionKey cek1,
+        ColumnEncryptionKey cek2,
+        bool useDeterministicEncryption)
+    {
+        string encryptionType = GetEncryptionType(useDeterministicEncryption);
+        string tableDefinition =
+            $"(" +
+            $"  {GetEncryptedColumn("CustomerId", "INT", cek1, encryptionType)}," +
+            $"  {GetEncryptedColumnCollated("FirstName", "NVARCHAR(50)", cek2, "DETERMINISTIC")}," +
+            $"  {GetEncryptedColumnCollated("LastName", "NVARCHAR(50)", cek2, "DETERMINISTIC")}," +
+            $"  {GetEncryptedColumn("TimeOfDay", "TIME", cek1, "RANDOMIZED")}," + // @TODO: Does that mean this only works with enclave?
+            $"  {GetEncryptedColumn("DateOfBirth", "DATE", cek1, "RANDOMIZED")}" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
     private static string GetEncryptedColumn(string name, string type, ColumnEncryptionKey cek, string encryptionType)
     {
         return $"[{name}] {type} ENCRYPTED WITH (" +
