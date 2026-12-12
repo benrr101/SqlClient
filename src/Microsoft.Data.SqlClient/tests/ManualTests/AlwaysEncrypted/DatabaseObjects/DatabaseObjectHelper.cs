@@ -123,6 +123,16 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
+    public static Table GetSqlNullValuesTable(SqlConnection conn, string namePrefix, ColumnEncryptionKey cek)
+    {
+        string tableDefinition =
+            $"(" +
+            $"  {GetEncryptedColumn("c1", "INT", cek, "RANDOMIZED")}," + // @TODO: So this only works on enclave?
+            $"  [c2] INT IDENTITY(1,1)" +
+            $")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
     private static string GetEncryptedColumn(string name, string type, ColumnEncryptionKey cek, string encryptionType)
     {
         return $"[{name}] {type} ENCRYPTED WITH (" +
