@@ -133,6 +133,17 @@ public static class DatabaseObjectHelper
         return new Table(conn, namePrefix, tableDefinition);
     }
 
+    public static Table GetSqlParameterPropertiesTable(SqlConnection conn, string namePrefix)
+    {
+        const string tableDefinition =
+            "(" +
+            "  [firstColumn] NCHAR(100) NULL," +
+            "  [secondColumn] DECIMAL(38, 4) NULL," +
+            "  [thirdColumn] TIME(5) NULL" +
+            ")";
+        return new Table(conn, namePrefix, tableDefinition);
+    }
+
     private static string GetEncryptedColumn(string name, string type, ColumnEncryptionKey cek, string encryptionType)
     {
         return $"[{name}] {type} ENCRYPTED WITH (" +
