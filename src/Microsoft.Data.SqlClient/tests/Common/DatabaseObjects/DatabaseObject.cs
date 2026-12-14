@@ -15,15 +15,18 @@ public abstract class DatabaseObject : IDisposable
         SqlConnection conn,
         string escapedName,
         Action<ConstructionState> createObject,
-        Action<ConstructionState> dropObject)
+        Action<ConstructionState> dropObject,
+        string? schemaName = null)
     {
         // Store state
         _createObject = createObject;
         _dropObject = dropObject;
 
         Connection = conn;
-        Name = escapedName;
-        UnescapedName = Name.Substring(1, Name.Length - 2).Replace("]]", "]");
+        Name = schemaName is null
+            ? escapedName
+            : $"{NameUtilities.QuoteIdentifier(schemaName)}.{escapedName}";
+        UnescapedName = escapedName.Substring(1, escapedName.Length - 2).Replace("]]", "]");
 
         // Remove any object left behind by an earlier run before creating this one. Best-effort:
         // if it cannot be removed, CREATE will report the collision far more clearly than a drop
@@ -33,14 +36,12 @@ public abstract class DatabaseObject : IDisposable
     }
 
     /// <summary>
-    /// Gets the *escaped* name of the object. This is suitable for direct injection into SQL
-    /// statements.
+    /// Gets the quoted SQL name of the object, including its schema when specified.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// Gets the *unescaped* name of the object. This is suitable for usage in parameters and other
-    /// API calls and should not be directly used in SQL statements.
+    /// Gets the unquoted, unqualified name of the object.
     /// </summary>
     public string UnescapedName { get; }
 

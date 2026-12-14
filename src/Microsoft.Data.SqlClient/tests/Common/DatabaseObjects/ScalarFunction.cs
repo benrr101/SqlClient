@@ -24,14 +24,23 @@ public sealed class ScalarFunction : DatabaseObject<string>
     /// <param name="namePrefix">The prefix for the function name.</param>
     /// <param name="definition">The SQL definition of the function, following the function name.</param>
     public ScalarFunction(SqlConnection connection, string namePrefix, string definition)
-        : base(
-            connection,
-            NameUtilities.GenerateLongName(namePrefix),
-            CreateObject,
-            DropObject,
-            extendedState: definition)
+        : this(NameUtilities.GenerateLongName(namePrefix), connection, definition)
     {
     }
+
+    private ScalarFunction(string escapedName, SqlConnection connection, string definition)
+        : base(connection, escapedName, CreateObject, DropObject, extendedState: definition)
+    {
+    }
+
+    /// <summary>
+    /// Creates a function with the exact caller-supplied, unquoted name for fixtures that share a name across databases.
+    /// </summary>
+    /// <param name="connection">The connection used to create and drop the function.</param>
+    /// <param name="name">The unqualified function name.</param>
+    /// <param name="definition">The SQL function definition following the function name.</param>
+    public static ScalarFunction WithName(SqlConnection connection, string name, string definition) =>
+        new(NameUtilities.QuoteIdentifier(name), connection, definition);
 
     /// <inheritdoc/>
     private static void CreateObject(ConstructionState baseState, string funcDefinition)
@@ -46,16 +55,13 @@ public sealed class ScalarFunction : DatabaseObject<string>
     /// <inheritdoc/>
     private static void DropObject(ConstructionState baseState, string _)
     {
-        // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
-        //   into a string literal, because it may embed Environment.UserName/MachineName (see
-        //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
-        //   The identifier in DROP FUNCTION is already bracket-quoted.
+        // Pass the quoted name to OBJECT_ID so delimiters in the identifier are preserved.
         using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
             $"DROP FUNCTION {baseState.EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", baseState.UnescapedName);
+        dropCommand.Parameters.AddWithValue("@name", baseState.EscapedName);
 
         dropCommand.ExecuteNonQuery();
     }

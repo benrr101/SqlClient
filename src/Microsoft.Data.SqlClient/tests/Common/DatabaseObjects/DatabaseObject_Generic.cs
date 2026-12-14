@@ -13,8 +13,9 @@ public abstract class DatabaseObject<TExtendedState> : DatabaseObject
         string escapedName,
         ConstructionAction createObject,
         ConstructionAction dropObject,
-        TExtendedState extendedState)
-        : base(conn, escapedName, s => createObject(s, extendedState), s => dropObject(s, extendedState))
+        TExtendedState extendedState,
+        string? schemaName = null)
+        : base(conn, escapedName, s => createObject(s, extendedState), s => dropObject(s, extendedState), schemaName)
     {
         ExtendedState = extendedState;
     }

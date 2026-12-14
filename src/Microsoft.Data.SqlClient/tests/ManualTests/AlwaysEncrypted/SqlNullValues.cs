@@ -22,8 +22,8 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests.AlwaysEncrypted
         private readonly string tableName;
         private readonly List<IDisposable> _databaseObjects = new();
         private readonly List<SqlConnection> _connections = new();
-        private string UdfName = DatabaseHelper.GenerateUniqueName("SqlNullValuesRetVal");
-        private string UdfNameNotNull = DatabaseHelper.GenerateUniqueName("SqlNullValuesRetValNotNull");
+        private readonly string UdfName = DatabaseHelper.GenerateUniqueName("SqlNullValuesRetVal");
+        private readonly string UdfNameNotNull = DatabaseHelper.GenerateUniqueName("SqlNullValuesRetValNotNull");
 
         public SqlNullValuesTests(SQLSetupStrategyCertStoreProvider context)
         {
@@ -55,18 +55,17 @@ namespace Microsoft.Data.SqlClient.ManualTesting.Tests.AlwaysEncrypted
 
                     }
 
-                    // The same function names have to exist behind every AE connection string, so
-                    //   they are created with an explicit name rather than a generated one, and the
-                    //   connection each was created on is held open until cleanup.
+                    // All Always Encrypted connection strings use the same function names.
+                    // Keep the setup connection open until cleanup.
                     SqlConnection functionConnection = new SqlConnection(connStr);
                     functionConnection.Open();
                     _connections.Add(functionConnection);
 
-                    _databaseObjects.Add(new ScalarFunction(
+                    _databaseObjects.Add(ScalarFunction.WithName(
                         functionConnection,
                         UdfName,
                         $"() RETURNS INT AS \n BEGIN \n RETURN (SELECT c1 FROM [{tableName}] WHERE c1 IS NULL)\n END"));
-                    _databaseObjects.Add(new ScalarFunction(
+                    _databaseObjects.Add(ScalarFunction.WithName(
                         functionConnection,
                         UdfNameNotNull,
                         $"() RETURNS INT AS \n BEGIN \n RETURN (SELECT c1 FROM [{tableName}] WHERE c1 IS NOT NULL)\n END"));

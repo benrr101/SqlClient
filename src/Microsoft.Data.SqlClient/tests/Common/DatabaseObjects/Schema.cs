@@ -33,7 +33,7 @@ public sealed class Schema : DatabaseObject
         //   covers the (vanishingly unlikely) case of a name collision.
         using SqlCommand createCommand = state.Connection.CreateCommand();
         createCommand.CommandType = CommandType.Text;
-        createCommand.CommandText = "CREATE SCHEMA {state.EscapedName}";
+        createCommand.CommandText = $"CREATE SCHEMA {state.EscapedName}";
 
         createCommand.ExecuteNonQuery();
     }

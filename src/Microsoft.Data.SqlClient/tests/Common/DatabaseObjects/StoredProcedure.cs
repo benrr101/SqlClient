@@ -23,14 +23,23 @@ public sealed class StoredProcedure : DatabaseObject<string>
     /// <param name="namePrefix">The stored procedure name. Can begin with '#' or '##' to indicate a temporary procedure.</param>
     /// <param name="definition">The SQL definition of the stored procedure.</param>
     public StoredProcedure(SqlConnection connection, string namePrefix, string definition)
-        : base(
-            connection,
-            NameUtilities.GenerateLongName(namePrefix),
-            CreateObject,
-            DropObject,
-            extendedState: definition)
+        : this(NameUtilities.GenerateLongName(namePrefix), connection, definition)
     {
     }
+
+    private StoredProcedure(string escapedName, SqlConnection connection, string definition)
+        : base(connection, escapedName, CreateObject, DropObject, extendedState: definition)
+    {
+    }
+
+    /// <summary>
+    /// Creates a procedure with the exact caller-supplied, unquoted name for fixtures that share a name across databases.
+    /// </summary>
+    /// <param name="connection">The connection used to create and drop the procedure.</param>
+    /// <param name="name">The unqualified procedure name.</param>
+    /// <param name="definition">The SQL procedure definition following the procedure name.</param>
+    public static StoredProcedure WithName(SqlConnection connection, string name, string definition) =>
+        new(NameUtilities.QuoteIdentifier(name), connection, definition);
 
     private static void CreateObject(ConstructionState baseState, string sprocDefinition)
     {
@@ -43,16 +52,13 @@ public sealed class StoredProcedure : DatabaseObject<string>
 
     private static void DropObject(ConstructionState baseState, string _)
     {
-        // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
-        //   into a string literal, because it embeds Environment.UserName/MachineName (see
-        //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
-        //   The identifier in DROP PROCEDURE is already bracket-quoted by GenerateLongName.
+        // Pass the quoted name to OBJECT_ID so delimiters in the identifier are preserved.
         using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
             $"DROP PROCEDURE {baseState.EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", baseState.UnescapedName);
+        dropCommand.Parameters.AddWithValue("@name", baseState.EscapedName);
 
         dropCommand.ExecuteNonQuery();
     }

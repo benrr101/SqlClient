@@ -22,10 +22,26 @@ public sealed class Table : DatabaseObject<string>
     /// <param name="connection">The SQL connection used to interact with the database.</param>
     /// <param name="namePrefix">The prefix for the table name. Can begin with '#' or '##' to indicate a temporary table.</param>
     /// <param name="definition">The SQL definition describing the structure of the table, including columns and data types.</param>
-    public Table(SqlConnection connection, string namePrefix, string definition)
-        : base(connection, NameUtilities.GenerateLongName(namePrefix), CreateObject, DropObject, extendedState: definition)
+    /// <param name="schemaName">The raw name of an existing schema, or null to use SQL Server's default.</param>
+    public Table(SqlConnection connection, string namePrefix, string definition, string? schemaName = null)
+        : this(NameUtilities.GenerateLongName(namePrefix), connection, definition, schemaName)
     {
     }
+
+    private Table(string escapedName, SqlConnection connection, string definition, string? schemaName = null)
+        : base(connection, escapedName, CreateObject, DropObject, extendedState: definition, schemaName: schemaName)
+    {
+    }
+
+    /// <summary>
+    /// Creates a table with the exact caller-supplied, unquoted name.
+    /// </summary>
+    /// <param name="connection">The connection used to create and drop the table.</param>
+    /// <param name="name">The unqualified table name.</param>
+    /// <param name="definition">The SQL table definition.</param>
+    /// <param name="schemaName">The raw name of an existing schema, or null to use SQL Server's default.</param>
+    public static Table WithName(SqlConnection connection, string name, string definition, string? schemaName = null) =>
+        new(NameUtilities.QuoteIdentifier(name), connection, definition, schemaName);
 
     /// <summary>
     /// Deletes all data from the table.
@@ -64,16 +80,14 @@ public sealed class Table : DatabaseObject<string>
     /// <inheritdoc />
     private static void DropObject(ConstructionState baseState, string _)
     {
-        // NOTE: The name is passed to OBJECT_ID() as a parameter rather than being interpolated
-        //   into a string literal, because it embeds Environment.UserName/MachineName (see
-        //   NameUtilities.GenerateLongName) and an apostrophe in either would break the batch.
-        //   The identifier in DROP TABLE is already bracket-quoted by GenerateLongName.
+        // OBJECT_ID parses multipart names. Pass the quoted name as a parameter so it
+        // preserves schema qualification and handles apostrophes in either identifier.
         using SqlCommand dropCommand = baseState.Connection.CreateCommand();
         dropCommand.CommandType = CommandType.Text;
         dropCommand.CommandText =
             $"IF (OBJECT_ID(@name) IS NOT NULL) " +
             $"DROP TABLE {baseState.EscapedName}";
-        dropCommand.Parameters.AddWithValue("@name", baseState.UnescapedName);
+        dropCommand.Parameters.AddWithValue("@name", baseState.EscapedName);
 
         dropCommand.ExecuteNonQuery();
     }

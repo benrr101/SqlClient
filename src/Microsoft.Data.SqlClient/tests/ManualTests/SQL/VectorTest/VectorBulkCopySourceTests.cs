@@ -343,8 +343,9 @@ public sealed class VectorBulkCopySourceTests
         using SqlConnection destination = new(DataTestUtility.VectorFloat16ConnectionString);
         using Table target = new(
             destination,
-            $"[dbo].[VectorUtf8_{Guid.NewGuid():N}]",
-            "(Id int NOT NULL, VectorData vector(2000, float16) NULL)");
+            "VectorUtf8",
+            "(Id int NOT NULL, VectorData vector(2000, float16) NULL)",
+            schemaName: "dbo");
         SqlConnectionStringBuilder sourceBuilder = new(DataTestUtility.VectorFloat16ConnectionString)
         {
             InitialCatalog = string.Equals(destination.Database, "master",
