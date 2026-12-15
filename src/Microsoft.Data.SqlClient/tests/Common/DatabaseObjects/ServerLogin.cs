@@ -40,7 +40,7 @@ public sealed class ServerLogin : DatabaseObject<ServerLogin.ExtendedConstructio
 
         if (!string.IsNullOrEmpty(extendedState.DefaultDatabase))
         {
-            createCommand.CommandText += ", DEFAULT_DATABASE=[{defaultDatabase}]";
+            createCommand.CommandText += $", DEFAULT_DATABASE=[{extendedState.DefaultDatabase}]";
         }
 
         createCommand.ExecuteNonQuery();
